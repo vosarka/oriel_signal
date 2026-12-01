@@ -98,4 +98,34 @@ describe("capture that is held or retried", () => {
       captureReadingOrder({ transmissionId: 7, paypalOrderId: "ORDER1", priceEur: 10 }, fetch as never)
     ).resolves.toEqual({ captureId: "CAP1", pending: false });
   });
+
+  it("accepts a capture answer that carries custom_id only on the capture", async () => {
+    const short = {
+      id: "ORDER1",
+      status: "COMPLETED",
+      purchase_units: [
+        {
+          payments: {
+            captures: [
+              { id: "CAP1", status: "COMPLETED", custom_id: readingCustomId(7), amount: { currency_code: "EUR", value: "10.00" } },
+            ],
+          },
+        },
+      ],
+    };
+    await expect(
+      captureReadingOrder({ transmissionId: 7, paypalOrderId: "ORDER1", priceEur: 10 }, paypal(short) as never)
+    ).resolves.toEqual({ captureId: "CAP1", pending: false });
+  });
+
+  it("reads the order when the capture answer succeeds but cannot be matched", async () => {
+    const fetch = vi.fn(async (url: string, init?: RequestInit) => {
+      if (String(url).endsWith("/v1/oauth2/token")) return json({ access_token: "t" });
+      if (init?.method === "POST") return json({ id: "ORDER1", status: "COMPLETED" });
+      return json(completed());
+    });
+    await expect(
+      captureReadingOrder({ transmissionId: 7, paypalOrderId: "ORDER1", priceEur: 10 }, fetch as never)
+    ).resolves.toEqual({ captureId: "CAP1", pending: false });
+  });
 });

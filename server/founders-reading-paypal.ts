@@ -90,7 +90,14 @@ type PayPalOrder = {
   status?: string;
   purchase_units?: Array<{
     custom_id?: string;
-    payments?: { captures?: Array<{ id?: string; status?: string; amount?: { currency_code?: string; value?: string } }> };
+    payments?: {
+      captures?: Array<{
+        id?: string;
+        status?: string;
+        custom_id?: string;
+        amount?: { currency_code?: string; value?: string };
+      }>;
+    };
   }>;
 };
 
@@ -107,7 +114,9 @@ function validateCapture(
   const ok =
     order?.id === input.paypalOrderId &&
     order.status === "COMPLETED" &&
-    unit?.custom_id === input.customId &&
+    // The capture call's own answer carries custom_id on the capture, not
+    // always on the purchase unit; reading the order carries it on both.
+    (unit?.custom_id ?? capture?.custom_id) === input.customId &&
     (capture?.status === "COMPLETED" || capture?.status === "PENDING") &&
     capture.amount?.currency_code === "EUR" &&
     capture.amount?.value === euros(input.priceEur) &&
@@ -151,7 +160,14 @@ export async function capturePaypalOrder(
     },
   });
   if (res.ok) {
-    return validateCapture((await res.json().catch(() => null)) as PayPalOrder | null, input);
+    const captured = (await res.json().catch(() => null)) as PayPalOrder | null;
+    try {
+      return validateCapture(captured, input);
+    } catch {
+      // The money may already have moved: a short answer, or a replay of the
+      // same PayPal-Request-Id, must not refuse a capture that happened.
+      // Judge the order PayPal holds instead.
+    }
   }
   const lookup = await fetchImpl(orderUrl, { method: "GET", headers: { Authorization: `Bearer ${token}` } });
   if (!lookup.ok) throw new Error(`PayPal capture failed (${res.status})`);
