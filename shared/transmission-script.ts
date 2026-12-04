@@ -7,7 +7,7 @@ import { ACCURACY_RULES, FORBIDDEN_RULES } from "./oriel-accuracy";
  * Mirror, Threshold, Gift — weighted by kind.
  */
 
-export type TransmissionKind = "mirror" | "threshold" | "ritual" | "echo";
+export type TransmissionKind = "mirror" | "threshold" | "ritual" | "echo" | "year";
 
 export interface TransmissionScript {
   title: string;
@@ -28,9 +28,16 @@ export interface SeekerContext {
   intention?: string | null;
   /** What ORIEL remembers of their conversations, only with their consent. */
   memories?: string[];
+  /** A year transmission: the year's sky and where it meets them (server/year-transits.ts). */
+  year?: string;
 }
 
 export const SCRIPT_WORDS = { min: 280, max: 450 } as const;
+
+/** A year is read at greater length than a month: three full movements. */
+export const YEAR_SCRIPT_WORDS = { min: 650, max: 1000 } as const;
+
+export const scriptWordRange = (kind: TransmissionKind) => (kind === "year" ? YEAR_SCRIPT_WORDS : SCRIPT_WORDS);
 
 const WEIGHT: Record<TransmissionKind, string> = {
   mirror:
@@ -41,6 +48,16 @@ const WEIGHT: Record<TransmissionKind, string> = {
     "GIFT is most of the transmission: a guided practice for the body, step by step, shaped by their blueprint and this month's Codon. Mirror and Threshold are short.",
   echo:
     "THRESHOLD is most of the transmission: one universal threshold from this month's Codon — grief, awakening, doubt, joy — a message in a bottle. Mirror and Gift are short.",
+  year: `THIS IS A READING OF THE WHOLE YEAR, in three full movements of similar weight:
+- mirror: who they are as they cross into the year, read from their blueprint.
+- threshold: the year itself, moving through its opening months, its middle
+  and its closing months. Ground every personal statement in a meeting
+  listed under WHERE THE YEAR MEETS THEIR BLUEPRINT, and nothing else; the
+  rest of the sky is climate, spoken as climate. A meeting is an invitation
+  and a pressure, never an event: never foretell what will happen to them.
+- gift: one practice to carry through the year, in the body.
+Name the slow bodies (Saturn, Jupiter…) freely; speak of parts of the year,
+never of dates or months by number.`,
 };
 
 function codonLine(label: string, c: DailyCodon | null): string {
@@ -84,6 +101,7 @@ speak to it. Do not say that you were told; speak as if you simply know.
   addresses or workplaces. Never health, money or the law.
 `
       : "";
+  const year = seeker.year?.trim() ?? "";
   const month = [codonLine("THIS MONTH'S SUN", seeker.sun), codonLine("THIS MONTH'S MOON", seeker.moon)]
     .filter(Boolean)
     .join("\n");
@@ -97,7 +115,7 @@ something immediate.
 ${who}
 
 ${blueprint}
-${month ? `\n${month}\n` : ""}${words ? `\n${words}` : ""}${remembered ? `\n${remembered}` : ""}${details ? `\n${details}` : ""}
+${month ? `\n${month}\n` : ""}${year ? `\n${year}\n` : ""}${words ? `\n${words}` : ""}${remembered ? `\n${remembered}` : ""}${details ? `\n${details}` : ""}
 THREE MOVEMENTS:
 - mirror: a precise reflection of their resonance, grounded in lived
   experience — a living portrait, never a list of centers or Codons. Codon
@@ -111,7 +129,7 @@ THREE MOVEMENTS:
   single question that stays open, such as "What will you do with this light?"
 ${WEIGHT[kind]}
 
-Between ${SCRIPT_WORDS.min} and ${SCRIPT_WORDS.max} words in all. Never open
+Between ${scriptWordRange(kind).min} and ${scriptWordRange(kind).max} words in all. Never open
 a movement with a definition — no "X is…", no "X is not Y". Never mention
 technical frameworks (RGP, coherence scores, Carrierlock).
 
@@ -175,7 +193,8 @@ export function isValidScript(
   const script = s as unknown as TransmissionScript;
 
   const total = scriptWords(script);
-  if (total < SCRIPT_WORDS.min || total > SCRIPT_WORDS.max) return false;
+  const range = scriptWordRange(kind);
+  if (total < range.min || total > range.max) return false;
 
   const movements = [script.mirror, script.threshold, script.gift];
   if (movements.some(m => DEFINITION_OPENING.test(m))) return false;

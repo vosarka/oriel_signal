@@ -59,6 +59,14 @@ export default function AdminTransmissions({ embedded = false }: { embedded?: bo
           <button type="button" className="at-btn" disabled={createTest.isPending} onClick={() => createTest.mutate(testInput)}>
             {createTest.isPending ? "Starting…" : "Test transmission for me"}
           </button>
+          <button
+            type="button"
+            className="at-btn"
+            disabled={createTest.isPending}
+            onClick={() => createTest.mutate({ ...testInput, kind: "year" })}
+          >
+            Test Transmission 2027 for me
+          </button>
           <span className="at-count">A Mirror for your own account, unpaid. ORIEL writes it in about a minute; the draft appears here on its own.</span>
           {createTest.error && <p className="at-error">{createTest.error.message}</p>}
         </div>

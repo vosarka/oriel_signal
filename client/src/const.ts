@@ -30,3 +30,17 @@ export function getAuthRedirectTarget(search: string | null | undefined) {
   const next = new URLSearchParams(search ?? "").get("next");
   return getSafeSameSitePath(next) ?? DEFAULT_AUTH_REDIRECT_TARGET;
 }
+
+/**
+ * Where /complete-profile goes once the signature exists: back to a page
+ * that sent the Seeker there (?next=/transmission-2027), or the profile.
+ */
+export function getProfileReturnTarget(search: string | null | undefined) {
+  const next = new URLSearchParams(search ?? "").get("next");
+  return getSafeSameSitePath(next) ?? "/profile#static-signature";
+}
+
+export function getCompleteProfileUrl(returnTo?: string | null) {
+  const target = getSafeSameSitePath(returnTo);
+  return target ? `/complete-profile?next=${encodeURIComponent(target)}` : "/complete-profile";
+}

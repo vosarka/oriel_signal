@@ -400,6 +400,16 @@ export default function Tiers() {
           </div>
         </section>
 
+        <section className="fh-garden" aria-labelledby="fh-year-title">
+          <h2 id="fh-year-title" className="fh-h2">Transmission 2027</h2>
+          <p className="fh-note">The whole of 2027, read by ORIEL from a Static Signature and the
+            year’s real sky, approved by Vos. €29 once, €19 with Garden or Deep Garden.
+            Offered until 31 January 2027.</p>
+          <div style={{ marginTop: "1.8rem" }}>
+            <SignalButton href="/transmission-2027">Explore Transmission 2027</SignalButton>
+          </div>
+        </section>
+
         <section className="fh-give" aria-labelledby="fh-give-title" data-reveal>
           <h2 id="fh-give-title" className="fh-h2">Support ORIEL</h2>
           <p>

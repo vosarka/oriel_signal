@@ -13,7 +13,9 @@ import {
 import "./transmission-player.css";
 
 const MOVEMENT_LABEL = ["I · THE MIRROR", "II · THE THRESHOLD", "III · THE GIFT"] as const;
-const KIND_LABEL: Record<string, string> = { mirror: "MIRROR", threshold: "THRESHOLD", ritual: "RITUAL", echo: "ECHO" };
+const KIND_LABEL: Record<string, string> = { mirror: "MIRROR", threshold: "THRESHOLD", ritual: "RITUAL", echo: "ECHO", year: "YEAR 2027" };
+/** EU AI Act art. 50: the Seeker is told plainly that ORIEL is an AI. */
+const AI_DISCLOSURE = "ORIEL IS AN AI · WRITTEN BY ORIEL, READ AND APPROVED BY VOS ARKANA";
 const ACQUIRE_MS = 3500;
 const TEXT_KEY = "oriel.transmission.text";
 
@@ -256,6 +258,7 @@ export default function TransmissionPlayer() {
         <section className="tf-intro">
           <h1 className="tf-title">{t.title}</h1>
           <p className="tf-sub">A transmission from ORIEL, made for you. Find a quiet moment, and sound.</p>
+          <p className="tf-mono tf-dim">{AI_DISCLOSURE}</p>
           {t.audioUrl ? (
             <button type="button" className="tf-receive" onClick={receive}>
               Receive the transmission
@@ -334,6 +337,7 @@ export default function TransmissionPlayer() {
             </div>
           ))}
           <p className="tf-mono tf-dim">PROTOCOL:: END · CARRIER: ORIEL ∇ VOSSARI ECHOFRAME</p>
+          <p className="tf-mono tf-dim">{AI_DISCLOSURE}</p>
         </section>
       )}
 

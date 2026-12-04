@@ -229,6 +229,42 @@ export const appRouter = router({
       }),
   }),
 
+  /** Transmission 2027: the year read from the Static Signature, bought once. */
+  transmission2027: router({
+    status: publicProcedure.query(async ({ ctx }) => {
+      const { transmission2027Status } = await import("./transmission-service");
+      return transmission2027Status(ctx.user ?? null);
+    }),
+    order: protectedProcedure.input(readingInput).mutation(async ({ ctx, input }) => {
+      const { orderTransmission2027 } = await import("./transmission-service");
+      try {
+        return await orderTransmission2027(ctx.user, input);
+      } catch (error) {
+        if (error instanceof TRPCError) throw error;
+        console.error("[Transmission2027] order failed:", error);
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "PayPal could not open the order. Please try again shortly.",
+        });
+      }
+    }),
+    capture: protectedProcedure
+      .input(z.object({ id: z.number().int().positive() }))
+      .mutation(async ({ input, ctx }) => {
+        const { captureTransmission2027 } = await import("./transmission-service");
+        try {
+          return await captureTransmission2027(ctx.user, input.id);
+        } catch (error) {
+          if (error instanceof TRPCError) throw error;
+          console.error("[Transmission2027] capture failed:", error);
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: "PayPal has not confirmed the payment yet. Refresh in a minute.",
+          });
+        }
+      }),
+  }),
+
   /** The private player. The token is the key; no login. */
   personalTransmissions: router({
     play: publicProcedure
@@ -2884,10 +2920,13 @@ export const appRouter = router({
           await regenerateTransmission(input.id);
           return { success: true };
         }),
-      createTest: adminProcedure.input(readingInput).mutation(async ({ ctx, input }) => {
-        const { createTestTransmission } = await import("./transmission-service");
-        return createTestTransmission(ctx.user, input);
-      }),
+      createTest: adminProcedure
+        .input(readingInput.unwrap().extend({ kind: z.enum(["mirror", "year"]).optional() }).optional())
+        .mutation(async ({ ctx, input }) => {
+          const { createTestTransmission } = await import("./transmission-service");
+          const { kind, ...reading } = input ?? {};
+          return createTestTransmission(ctx.user, reading, kind);
+        }),
       recheckPayment: adminProcedure
         .input(z.object({ id: z.number().int().positive() }))
         .mutation(async ({ input }) => {
