@@ -4,7 +4,7 @@ import { MapPin } from "lucide-react";
 import Layout from "@/components/Layout";
 import { Spinner } from "@/components/ui/spinner";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { getLoginUrl } from "@/const";
+import { getLoginUrl, getProfileReturnTarget } from "@/const";
 import { trpc } from "@/lib/trpc";
 import { MY_WHEEL_QUERY_KEY } from "@shared/codon-wheel";
 import { useQueryClient } from "@tanstack/react-query";
@@ -80,13 +80,13 @@ export default function NatalProfile() {
 
   useEffect(() => {
     if (!loading && !isAuthenticated) {
-      window.location.href = getLoginUrl();
+      window.location.href = getLoginUrl(`/complete-profile${window.location.search}`);
     }
   }, [isAuthenticated, loading]);
 
   useEffect(() => {
     if (statusQuery.data?.complete) {
-      setLocation("/profile#static-signature");
+      setLocation(getProfileReturnTarget(window.location.search));
     }
   }, [setLocation, statusQuery.data]);
 
@@ -124,7 +124,7 @@ export default function NatalProfile() {
         queryClient.invalidateQueries({ queryKey: MY_WHEEL_QUERY_KEY }),
       ]);
       setSuccess("Your Static Signature Reading has been calculated and saved.");
-      window.location.href = "/profile#static-signature";
+      window.location.href = getProfileReturnTarget(window.location.search);
     } catch (mutationError) {
       setError(
         mutationError instanceof Error

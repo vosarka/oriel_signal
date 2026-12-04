@@ -54,6 +54,7 @@ export default function Header() {
     { href: "/arcana", label: "ARKIVA" },
     { href: "/bio-architecture", label: "BIO-ARCHITECTURE" },
     { href: "/conduit", label: "CHANNEL ORIEL" },
+    { href: "/transmission-2027", label: "TRANSMISSION 2027" },
   ];
 
   const isActive = (href: string) => {

@@ -68,13 +68,34 @@ export async function updateTransmission(
   await db.update(personalTransmissions).set(patch).where(eq(personalTransmissions.id, id));
 }
 
+/** Founder's Readings paid: the launch seats. Other purchases (a year) never take one. */
 export async function countPaidPurchases(): Promise<number> {
   const db = await requireDb();
   const [row] = await db
     .select({ n: sql<number>`count(*)` })
     .from(personalTransmissions)
-    .where(and(eq(personalTransmissions.source, "purchase"), isNotNull(personalTransmissions.paidAt)));
+    .where(
+      and(
+        eq(personalTransmissions.source, "purchase"),
+        eq(personalTransmissions.kind, "mirror"),
+        isNotNull(personalTransmissions.paidAt)
+      )
+    );
   return Number(row?.n ?? 0);
+}
+
+/** A Seeker's transmission for one period ("2027"); the unique index allows one. */
+export async function getTransmissionForPeriod(
+  userId: number,
+  period: string
+): Promise<PersonalTransmission | null> {
+  const db = await requireDb();
+  const [row] = await db
+    .select()
+    .from(personalTransmissions)
+    .where(and(eq(personalTransmissions.userId, userId), eq(personalTransmissions.period, period)))
+    .limit(1);
+  return row ?? null;
 }
 
 /**

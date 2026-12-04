@@ -1164,7 +1164,7 @@ export const personalTransmissions = mysqlTable(
   {
     id: int("id").autoincrement().primaryKey(),
     userId: int("userId"),
-    kind: mysqlEnum("kind", ["mirror", "threshold", "ritual", "echo"]).notNull(),
+    kind: mysqlEnum("kind", ["mirror", "threshold", "ritual", "echo", "year"]).notNull(),
     source: mysqlEnum("source", ["purchase", "deep_garden", "echo"]).notNull(),
     period: varchar("period", { length: 7 }),
     status: mysqlEnum("status", [

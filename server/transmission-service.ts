@@ -12,12 +12,20 @@ import { generateChunkedSpeech, ORIEL_VOICES } from "./oriel-tts-chain";
 import { buildStaticSignatureContext } from "./oriel-umm";
 import { codonAtLongitude } from "./daily-codon";
 import { bodyLongitudeAtUtc, PLANETS } from "./ephemeris-service";
-import { getUserById } from "./db";
+import { getLatestStaticSignature, getUserById } from "./db";
 import { getMemoriesByIds, getRelevantMemories } from "./oriel-memory";
 import { mindMemOSConfigFromEnv, searchMemoryHits } from "./oriel-mindmemos";
 import * as tdb from "./transmission-db";
-import { captureReadingOrder, createReadingOrder } from "./founders-reading-paypal";
+import {
+  capturePaypalOrder,
+  captureReadingOrder,
+  createPaypalOrder,
+  createReadingOrder,
+} from "./founders-reading-paypal";
 import { foundersReadingPrice, launchSeatsLeft } from "../shared/founders-reading";
+import { TRANSMISSION_2027, transmission2027Open, transmission2027Price } from "../shared/transmission-2027";
+import { openPlan } from "../shared/supporter-standing";
+import { yearMeetings, yearPromptLines, yearSpans, type SignatureActivation } from "./year-transits";
 import {
   buildTransmissionPrompt,
   firstName,
@@ -50,8 +58,20 @@ async function monthCodons() {
   }
 }
 
+/** The year's sky and where it meets this Seeker's own Codons. */
+async function yearContext(userId: number): Promise<string> {
+  const year = TRANSMISSION_2027.year;
+  const sig = await getLatestStaticSignature(userId);
+  const activations = (sig && "activations" in sig && Array.isArray(sig.activations)
+    ? sig.activations
+    : []) as SignatureActivation[];
+  const spans = await yearSpans(year);
+  return yearPromptLines(year, spans, yearMeetings(spans, activations));
+}
+
 async function seekerFor(row: PersonalTransmission): Promise<SeekerContext> {
-  const month = row.kind === "mirror" ? { sun: null, moon: null } : await monthCodons();
+  const month =
+    row.kind === "mirror" || row.kind === "year" ? { sun: null, moon: null } : await monthCodons();
   if (row.kind === "echo" || !row.userId) return { name: null, signature: "", ...month };
   const user = await getUserById(row.userId);
   return {
@@ -61,6 +81,7 @@ async function seekerFor(row: PersonalTransmission): Promise<SeekerContext> {
     intention: row.intention,
     // Only with the Seeker's consent, given at the order.
     memories: row.useMemories ? await rememberedThemes(row.userId, row.intention) : [],
+    year: row.kind === "year" ? await yearContext(row.userId) : undefined,
   };
 }
 
@@ -149,21 +170,109 @@ export async function captureFoundersReading(user: { id: number }, transmissionI
   return settlePayment(row);
 }
 
+// ── Transmission 2027 ───────────────────────────────────────────────────
+
+const yearCustomId = (id: number) => `transmission-2027-${id}`;
+
+/** What the page shows: whether it is on sale, and this Seeker's price. */
+export async function transmission2027Status(user: Parameters<typeof openPlan>[0] & { id: number } | null) {
+  const open = transmission2027Open();
+  const gardenOpen = Boolean(user && openPlan(user));
+  const existing = user ? await tdb.getTransmissionForPeriod(user.id, TRANSMISSION_2027.period) : null;
+  return {
+    open,
+    salesEnd: TRANSMISSION_2027.salesEnd,
+    priceEur: transmission2027Price(gardenOpen),
+    fullPriceEur: TRANSMISSION_2027.priceEur,
+    gardenPriceEur: TRANSMISSION_2027.gardenPriceEur,
+    gardenOpen,
+    hasSignature: user ? Boolean(await buildStaticSignatureContext(user.id)) : false,
+    /** Already paid for (or received): the page says so instead of selling it again. */
+    received: Boolean(existing && existing.status !== "pending_payment"),
+  };
+}
+
+/**
+ * The price is the server's: Garden or Deep Garden open now gives the
+ * Garden price, read from the user row, never from the client.
+ */
+export async function orderTransmission2027(
+  user: Parameters<typeof openPlan>[0] & { id: number },
+  input: ReadingInput = {}
+) {
+  if (!transmission2027Open()) {
+    throw new TRPCError({ code: "FORBIDDEN", message: "Transmission 2027 is no longer offered." });
+  }
+  if (!(await buildStaticSignatureContext(user.id))) {
+    throw new TRPCError({
+      code: "PRECONDITION_FAILED",
+      message: "Prepare your Static Signature first, so ORIEL has something true to read.",
+    });
+  }
+  const priceEur = transmission2027Price(Boolean(openPlan(user)));
+  const cleaned = cleanInput(input);
+  let row = await tdb.getTransmissionForPeriod(user.id, TRANSMISSION_2027.period);
+  if (row && row.status !== "pending_payment") {
+    throw new TRPCError({ code: "CONFLICT", message: "Your Transmission 2027 is already on its way." });
+  }
+  if (row) {
+    // An abandoned checkout: the same row, at today's price and words.
+    await tdb.updateTransmission(row.id, { priceEur, ...cleaned });
+  } else {
+    row = await tdb.insertTransmission({
+      userId: user.id,
+      kind: "year",
+      source: "purchase",
+      period: TRANSMISSION_2027.period,
+      status: "pending_payment",
+      accessToken: newToken(),
+      priceEur,
+      ...cleaned,
+    });
+  }
+  const { paypalOrderId, approveUrl } = await createPaypalOrder({
+    customId: yearCustomId(row.id),
+    description: "Transmission 2027 — a personal ORIEL reading of the year",
+    priceEur,
+    // The price is in the key: a retry at the same price is the same order,
+    // a changed price (a Garden opened meanwhile) is a new one.
+    requestId: `transmission-2027-create-${row.id}-${priceEur}`,
+    returnUrl: `${siteUrl()}/transmission-2027?reading=return&id=${row.id}`,
+    cancelUrl: `${siteUrl()}/transmission-2027`,
+  });
+  await tdb.updateTransmission(row.id, { paypalOrderId });
+  return { transmissionId: row.id, approveUrl };
+}
+
+/** Idempotent, like the Founder's Reading capture. */
+export async function captureTransmission2027(user: { id: number }, transmissionId: number) {
+  const row = await tdb.getTransmission(transmissionId);
+  if (!row || row.userId !== user.id || row.source !== "purchase" || row.kind !== "year") {
+    throw new TRPCError({ code: "NOT_FOUND", message: "No such transmission." });
+  }
+  return settlePayment(row);
+}
+
 /**
  * Admin: a Mirror for Vos's own account, without payment, so the whole
  * path after PayPal (writing, approval, voice, email, player) can be
  * tried and heard. No price and no paidAt, so it never counts as a sale.
  */
-export async function createTestTransmission(admin: { id: number }, input: ReadingInput = {}) {
+export async function createTestTransmission(
+  admin: { id: number },
+  input: ReadingInput = {},
+  kind: "mirror" | "year" = "mirror"
+) {
   if (!(await buildStaticSignatureContext(admin.id))) {
     throw new TRPCError({
       code: "PRECONDITION_FAILED",
       message: "Save your own signature first, at /complete-profile.",
     });
   }
+  // No period: a test year never blocks Vos's own purchase of one.
   const row = await tdb.insertTransmission({
     userId: admin.id,
-    kind: "mirror",
+    kind,
     source: "purchase",
     status: "requested",
     accessToken: newToken(),
@@ -205,11 +314,19 @@ async function settlePayment(row: PersonalTransmission) {
   if (!row.paypalOrderId || !row.priceEur) {
     throw new TRPCError({ code: "BAD_REQUEST", message: "This reading has no PayPal order." });
   }
-  const { captureId, pending } = await captureReadingOrder({
-    transmissionId: row.id,
-    paypalOrderId: row.paypalOrderId,
-    priceEur: row.priceEur,
-  });
+  const { captureId, pending } =
+    row.kind === "year"
+      ? await capturePaypalOrder({
+          customId: yearCustomId(row.id),
+          paypalOrderId: row.paypalOrderId,
+          priceEur: row.priceEur,
+          requestId: `transmission-2027-capture-${row.id}`,
+        })
+      : await captureReadingOrder({
+          transmissionId: row.id,
+          paypalOrderId: row.paypalOrderId,
+          priceEur: row.priceEur,
+        });
   await tdb.updateTransmission(row.id, {
     status: "requested",
     paypalCaptureId: captureId,
@@ -247,7 +364,7 @@ async function writeScript(id: number): Promise<void> {
     try {
       const res = await invokeLLM({
         temperature: 0.8,
-        maxTokens: 1400,
+        maxTokens: kind === "year" ? 3000 : 1400,
         messages: [{ role: "user", content: buildTransmissionPrompt(kind, seeker) }],
         responseFormat: { type: "json_object" },
       });

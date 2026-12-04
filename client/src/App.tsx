@@ -20,6 +20,7 @@ import Protocol from "./pages/Protocol";
 import Tiers from "./pages/Tiers";
 import TransmissionPlayer from "./pages/TransmissionPlayer";
 import FoundersReading from "./pages/FoundersReading";
+import Transmission2027 from "./pages/Transmission2027";
 import GiftRedeem from "./pages/GiftRedeem";
 import Codex from "./pages/Codex";
 import Knowledge from "./pages/Knowledge";
@@ -76,6 +77,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/founders-reading" component={FoundersReading} />
+      <Route path="/transmission-2027" component={Transmission2027} />
       <Route path="/gift/:token" component={GiftRedeem} />
       <Route path="/t/:token" component={TransmissionPlayer} />
       <Route path={"/orb-preview"} component={OrbPreview} />

@@ -2288,3 +2288,12 @@ Vos asked ORIEL how a transmission can hold details only the Seeker and ORIEL kn
 - Vos asked that ORIEL use the information only, never name its source: the concept page carries no names, its id and title (the only parts printed into the prompt besides the body) are neutral, and source names live only in its aliases, which match questions but never reach the prompt.
 - Found: server/oriel-wiki-retriever.ts loads concepts/, entities/ and syntheses/ only. No sources/ page has ever reached ORIEL; knowledge meant for ORIEL belongs in concepts/.
 - Retrieval checked: Gateway / hemi-sync questions pull the page (~5 KB); "process", "focus 15 minutes", "analysis" do not.
+
+## [2026-12-04] feature | Transmission 2027
+- A one-off personal reading of 2027 at /transmission-2027: €29, €19 with Garden or Deep Garden open (server-side, `openPlan`), on sale until 31 January 2027 23:59 Bucharest. Rationale and rules: docs/DECISIONS.md, entry 1.
+- Same path as Founder's Reading after payment (Vos approves, voice, email, /t/:token). New kind `year` with period "2027" (migration 0021, additive enum widening; not yet applied).
+- server/year-transits.ts reads Jupiter…Pluto and the Nodes through 2027 from Swiss Ephemeris; personal only where a slow body meets a Codon the Seeker carries or completes one of their canonical Resonance Links.
+- Fixed on the way: countPaidPurchases counted every paid purchase, so a year sale would have taken a Founder's Reading launch seat. Now Founder's Readings only.
+- /complete-profile honours ?next= (same-site only) so a Seeker without a signature comes back to the purchase.
+- Player and delivery email now say plainly that ORIEL is an AI.
+- Tests: server/transmission-2027.test.ts (19). Pre-existing failures unchanged: oriel-router-latency "pending transmission", rate-limit-router "caps free accounts".
