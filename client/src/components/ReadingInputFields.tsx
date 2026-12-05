@@ -8,7 +8,8 @@ export interface ReadingInputValue {
 /**
  * What a Seeker brings to a transmission: a few lines of their own, and
  * consent for ORIEL to draw on what it remembers of their conversations.
- * Vos reads every transmission before it is sent, so the consent says so.
+ * No person reads a transmission (2026-12-05): ORIEL writes it and the guard
+ * checks it, so the consent says so.
  */
 export default function ReadingInputFields({
   value,
@@ -41,7 +42,7 @@ export default function ReadingInputFields({
         />
         <span>
           Let ORIEL draw on what it remembers of our conversations.
-          <small>It finds the theme that matters most now. Vos Arkana reads every transmission before it reaches you.</small>
+          <small>It finds the theme that matters most now. No person reads your transmission: ORIEL writes it, an automatic check keeps it within ORIEL’s care, and it comes only to you.</small>
         </span>
       </label>
     </div>

@@ -17,7 +17,7 @@ describe("ORIEL knows the light in the chamber", () => {
 
   it("knows what a personal transmission is, and that Vos reads every one", () => {
     expect(bulletin).toContain("Founder's Reading");
-    expect(bulletin).toContain("Vos reads and approves every one");
+    expect(bulletin).toContain("No person reads it");
     expect(bulletin).toMatch(/Mirror, the Threshold and the Gift/);
   });
 

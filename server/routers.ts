@@ -2885,16 +2885,24 @@ export const appRouter = router({
     }),
 
     personalTransmissions: router({
-      list: adminProcedure.query(async () => {
+      list: adminProcedure.query(async ({ ctx }) => {
         const { listForAdmin } = await import("./transmission-db");
-        const { TRANSMISSION_DUE_HOURS, adminQueue } = await import("./transmission-service");
+        const { TRANSMISSION_DUE_HOURS, adminQueue, isPrivate } = await import("./transmission-service");
         const rows = adminQueue(await listForAdmin(), new Date());
-        return rows.map(r => ({
-          ...r,
-          dueAt: new Date(
-            (r.paidAt ?? r.createdAt).getTime() + TRANSMISSION_DUE_HOURS * 3_600_000
-          ),
-        }));
+        return rows.map(r => {
+          // A Seeker's transmission never leaves the server for /admin: no text, no words of theirs.
+          const hidden = isPrivate(r, ctx.user.id);
+          return {
+            ...r,
+            script: hidden ? null : r.script,
+            intention: hidden ? null : r.intention,
+            accessToken: hidden ? "" : r.accessToken,
+            private: hidden,
+            dueAt: new Date(
+              (r.paidAt ?? r.createdAt).getTime() + TRANSMISSION_DUE_HOURS * 3_600_000
+            ),
+          };
+        });
       }),
       approve: adminProcedure
         .input(
@@ -2908,8 +2916,16 @@ export const appRouter = router({
             }),
           })
         )
-        .mutation(async ({ input }) => {
-          const { approveTransmission } = await import("./transmission-service");
+        .mutation(async ({ ctx, input }) => {
+          const { approveTransmission, isPrivate } = await import("./transmission-service");
+          const { getTransmission } = await import("./transmission-db");
+          const row = await getTransmission(input.id);
+          if (row && isPrivate(row, ctx.user.id)) {
+            throw new TRPCError({
+              code: "FORBIDDEN",
+              message: "A Seeker's transmission is not written or approved by hand. Regenerate it instead.",
+            });
+          }
           await approveTransmission(input.id, input.script);
           return { success: true };
         }),

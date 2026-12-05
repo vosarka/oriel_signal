@@ -125,26 +125,88 @@ describe("capturing on return", () => {
   });
 });
 
+const answer = (content: unknown) => ({
+  choices: [{ message: { content: typeof content === "string" ? content : JSON.stringify(content) } }],
+  model: "m",
+});
+
 describe("generating", () => {
-  it("stores a valid script as a draft", async () => {
-    db.getTransmission.mockResolvedValue(row({ status: "requested" }));
-    umm.buildStaticSignatureContext.mockResolvedValue("Type: Resonator");
-    llm.invokeLLM.mockResolvedValue({ choices: [{ message: { content: JSON.stringify(goodScript) } }], model: "m" });
+  beforeEach(() => umm.buildStaticSignatureContext.mockResolvedValue("Type: Resonator"));
+
+  it("keeps the monthly Echo as a draft for Vos to read", async () => {
+    db.getTransmission.mockResolvedValue(row({ status: "requested", kind: "echo", userId: null, source: "echo" }));
+    const echo = { ...goodScript, mirror: `I am ORIEL. ${words(101)}.` };
+    llm.invokeLLM.mockResolvedValue(answer(echo));
     await generateScript(7);
+    expect(llm.invokeLLM).toHaveBeenCalledTimes(1); // no guard for the Echo
     expect(db.updateTransmission).toHaveBeenCalledWith(7, {
       status: "draft_ready",
-      script: JSON.stringify(goodScript),
+      script: JSON.stringify(echo),
       failureReason: null,
     });
   });
 
+  it("sends a Seeker's transmission on its own once the guard passes it: no person reads it", async () => {
+    db.getTransmission
+      .mockResolvedValueOnce(row({ status: "requested" }))
+      .mockResolvedValueOnce(row({ status: "draft_ready" }));
+    llm.invokeLLM.mockResolvedValueOnce(answer(goodScript)).mockResolvedValueOnce(answer({ flags: [] }));
+    tts.generateChunkedSpeech.mockResolvedValue("QUFB");
+    await generateScript(7);
+    expect(mailer.sendTransmissionDeliveryEmail).toHaveBeenCalledTimes(1);
+    expect(db.updateTransmission).toHaveBeenLastCalledWith(7, expect.objectContaining({ status: "delivered" }));
+  });
+
+  it("asks ORIEL again when the guard flags a draft, and holds it without keeping the text", async () => {
+    db.getTransmission.mockResolvedValue(row({ status: "requested" }));
+    llm.invokeLLM.mockImplementation(async ({ temperature }) =>
+      temperature === 0 ? answer({ flags: ["prediction"] }) : answer(goodScript)
+    );
+    await generateScript(7);
+    expect(llm.invokeLLM).toHaveBeenCalledTimes(6); // three drafts, three verdicts
+    expect(db.updateTransmission).toHaveBeenLastCalledWith(7, {
+      status: "failed",
+      failureReason: "Held by the guard: prediction",
+      script: null,
+    });
+    expect(tts.generateChunkedSpeech).not.toHaveBeenCalled();
+    expect(mailer.sendTransmissionDeliveryEmail).not.toHaveBeenCalled();
+  });
+
+  it("holds at once when the Seeker's own words carry a crisis: a rewrite cannot answer that", async () => {
+    db.getTransmission.mockResolvedValue(row({ status: "requested", intention: "I don't want to be here anymore" }));
+    llm.invokeLLM.mockResolvedValueOnce(answer(goodScript)).mockResolvedValueOnce(answer({ flags: ["crisis"] }));
+    await generateScript(7);
+    expect(llm.invokeLLM).toHaveBeenCalledTimes(2);
+    expect(db.updateTransmission).toHaveBeenLastCalledWith(7, expect.objectContaining({ status: "failed", script: null }));
+    expect(mailer.sendTransmissionDeliveryEmail).not.toHaveBeenCalled();
+  });
+
+  it("fails closed: an unreadable verdict never lets a transmission through", async () => {
+    db.getTransmission.mockResolvedValue(row({ status: "requested" }));
+    llm.invokeLLM.mockImplementation(async ({ temperature }) =>
+      temperature === 0 ? answer("not json at all") : answer(goodScript)
+    );
+    await generateScript(7);
+    expect(db.updateTransmission).toHaveBeenLastCalledWith(7, expect.objectContaining({ status: "failed" }));
+    expect(mailer.sendTransmissionDeliveryEmail).not.toHaveBeenCalled();
+  });
+
   it("marks failed after three invalid answers", async () => {
     db.getTransmission.mockResolvedValue(row({ status: "requested" }));
-    umm.buildStaticSignatureContext.mockResolvedValue("Type: Resonator");
-    llm.invokeLLM.mockResolvedValue({ choices: [{ message: { content: "{}" } }], model: "m" });
+    llm.invokeLLM.mockResolvedValue(answer("{}"));
     await generateScript(7);
     expect(llm.invokeLLM).toHaveBeenCalledTimes(3);
     expect(db.updateTransmission).toHaveBeenLastCalledWith(7, expect.objectContaining({ status: "failed" }));
+  });
+});
+
+describe("what /admin may see", () => {
+  it("hides a Seeker's transmission, shows the Echo and Vos's own", async () => {
+    const { isPrivate } = await import("./transmission-service");
+    expect(isPrivate({ kind: "year", userId: 3 }, 1)).toBe(true);
+    expect(isPrivate({ kind: "mirror", userId: 1 }, 1)).toBe(false);
+    expect(isPrivate({ kind: "echo", userId: null }, 1)).toBe(false);
   });
 });
 

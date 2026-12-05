@@ -13,7 +13,12 @@ function hoursLeft(due: Date | string) {
   return h >= 0 ? `${h}h left` : `${-h}h late`;
 }
 
-/** Vos reads each transmission, edits it if needed, and approves. */
+/**
+ * The queue. A Seeker's transmission is private (decided with Vos,
+ * 2026-12-05): ORIEL writes it, the guard checks it, and it is sent without
+ * a person reading it, so here it shows only its state. The monthly Echo
+ * and Vos's own tests are read, edited and approved as before.
+ */
 /** `embedded`: shown as a tab inside /admin, without its own page frame. */
 export default function AdminTransmissions({ embedded = false }: { embedded?: boolean } = {}) {
   const Shell = embedded ? Fragment : Layout;
@@ -52,7 +57,7 @@ export default function AdminTransmissions({ embedded = false }: { embedded?: bo
   return (
     <Shell>
       <main className="at-wrap">
-        <h1 className="at-title">Transmissions to approve</h1>
+        <h1 className="at-title">Transmissions</h1>
         <p className="at-count"><a href="/admin?tab=lore">Vossari canon →</a></p>
         <div className="at-actions at-top">
           <ReadingInputFields value={testInput} onChange={setTestInput} />
@@ -67,7 +72,7 @@ export default function AdminTransmissions({ embedded = false }: { embedded?: bo
           >
             Test Transmission 2027 for me
           </button>
-          <span className="at-count">A Mirror for your own account, unpaid. ORIEL writes it in about a minute; the draft appears here on its own.</span>
+          <span className="at-count">For your own account, unpaid. It goes through the same path as a Seeker's: ORIEL writes it, the guard checks it, and it reaches your email. You can read your own here.</span>
           {createTest.error && <p className="at-error">{createTest.error.message}</p>}
         </div>
         <div className="at-grid">
@@ -107,6 +112,27 @@ export default function AdminTransmissions({ embedded = false }: { embedded?: bo
                   {recheck.error && <p className="at-error">{recheck.error.message}</p>}
                 </div>
               )}
+              {selected.private && (
+                <div className="at-actions">
+                  <p className="at-count">
+                    Private. ORIEL wrote it and the guard checked it; no person reads it.
+                    {selected.status === "failed" && " Held: Regenerate asks ORIEL to write it again, and the guard checks it again."}
+                  </p>
+                  <button
+                    type="button"
+                    className="at-btn"
+                    disabled={regenerate.isPending || !["failed", "requested", "draft_ready", "approved"].includes(selected.status)}
+                    onClick={() => regenerate.mutate({ id: selected.id })}
+                  >
+                    {regenerate.isPending ? "Writing…" : "Regenerate"}
+                  </button>
+                  {selected.status === "delivered" && (
+                    <span className="at-count">Delivered{selected.hasAudio ? ", with its voice" : ""}.</span>
+                  )}
+                  {regenerate.error && <p className="at-error">{regenerate.error.message}</p>}
+                </div>
+              )}
+              {!selected.private && (<>
               {(["title", "mirror", "threshold", "gift"] as const).map(field => (
                 <label key={field} className="at-field">
                   <span>{field}</span>
@@ -155,6 +181,7 @@ export default function AdminTransmissions({ embedded = false }: { embedded?: bo
                   </a>
                 )}
               </div>
+              </>)}
             </section>
           )}
         </div>
