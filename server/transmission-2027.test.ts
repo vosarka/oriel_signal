@@ -42,6 +42,8 @@ const gardener = {
   paypalPlanId: GARDEN_PLANS.garden,
 } as const;
 const deepGardener = { ...gardener, id: 5, paypalPlanId: GARDEN_PLANS.deep_garden } as const;
+/** A supporter who gives by PayPal directly: a donation's key, no Garden subscription. */
+const patron = { id: 6, subscribed: true, paypalSubscriptionId: null, subscriptionStatus: "active", subscriptionRenewalDate: null } as const;
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -82,6 +84,19 @@ describe("ordering Transmission 2027", () => {
     await orderTransmission2027(deepGardener);
     const prices = paypal.createPaypalOrder.mock.calls.map(([o]) => o.priceEur);
     expect(prices).toEqual([19, 19]);
+  });
+
+  it("charges a patron with an open key €19, like a Garden", async () => {
+    await orderTransmission2027(patron);
+    expect(db.insertTransmission).toHaveBeenLastCalledWith(expect.objectContaining({ priceEur: 19 }));
+    const s = await transmission2027Status(patron);
+    expect(s).toMatchObject({ priceEur: 19, gardenOpen: true });
+  });
+
+  it("charges full price when a patron's key has ended", async () => {
+    const lapsed = { ...patron, subscriptionRenewalDate: new Date("2026-11-30T00:00:00Z") };
+    await orderTransmission2027(lapsed);
+    expect(db.insertTransmission).toHaveBeenLastCalledWith(expect.objectContaining({ priceEur: 29 }));
   });
 
   it("charges full price when the Garden has lapsed", async () => {
