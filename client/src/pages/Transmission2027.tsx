@@ -64,8 +64,8 @@ function OrderTransmission() {
       {s && (
         <p className="fr-price">
           {s.gardenOpen
-            ? `€${s.priceEur} · Garden price`
-            : `€${s.fullPriceEur} · €${s.gardenPriceEur} with Garden or Deep Garden`}
+            ? `€${s.priceEur} · supporter price`
+            : `€${s.fullPriceEur} · €${s.gardenPriceEur} for Garden members and supporters`}
         </p>
       )}
       {notice && <p className="fr-status" role="status">{notice}</p>}

@@ -25,6 +25,16 @@ import {
 import { foundersReadingPrice, launchSeatsLeft } from "../shared/founders-reading";
 import { TRANSMISSION_2027, transmission2027Open, transmission2027Price } from "../shared/transmission-2027";
 import { openPlan } from "../shared/supporter-standing";
+import { supporterKind } from "../shared/supporter-access";
+
+/**
+ * Transmission 2027's lower price: an open Garden or Deep Garden, or an open
+ * supporter key (a patron who gives by PayPal directly, often more than a
+ * Garden). Decided with Vos, 2026-12-05. A lapsed key pays full price.
+ */
+function supporterPrice(user: Parameters<typeof openPlan>[0]): boolean {
+  return supporterKind(user) !== null;
+}
 import { yearMeetings, yearPromptLines, yearSpans, type SignatureActivation } from "./year-transits";
 import {
   buildTransmissionPrompt,
@@ -177,7 +187,7 @@ const yearCustomId = (id: number) => `transmission-2027-${id}`;
 /** What the page shows: whether it is on sale, and this Seeker's price. */
 export async function transmission2027Status(user: Parameters<typeof openPlan>[0] & { id: number } | null) {
   const open = transmission2027Open();
-  const gardenOpen = Boolean(user && openPlan(user));
+  const gardenOpen = Boolean(user && supporterPrice(user));
   const existing = user ? await tdb.getTransmissionForPeriod(user.id, TRANSMISSION_2027.period) : null;
   return {
     open,
@@ -209,7 +219,7 @@ export async function orderTransmission2027(
       message: "Prepare your Static Signature first, so ORIEL has something true to read.",
     });
   }
-  const priceEur = transmission2027Price(Boolean(openPlan(user)));
+  const priceEur = transmission2027Price(supporterPrice(user));
   const cleaned = cleanInput(input);
   let row = await tdb.getTransmissionForPeriod(user.id, TRANSMISSION_2027.period);
   if (row && row.status !== "pending_payment") {

@@ -11,7 +11,7 @@ export const TRANSMISSION_2027 = {
   /** The row's period: with the unique (userId, period) index, one per Seeker. */
   period: "2027",
   priceEur: 29,
-  /** For a Seeker with Garden or Deep Garden open at the order. */
+  /** For a Seeker with Garden, Deep Garden or a supporter key open at the order. */
   gardenPriceEur: 19,
   /** 31 January 2027, 23:59:59 in Bucharest (UTC+2 in winter). */
   salesEnd: new Date("2027-01-31T21:59:59.000Z"),

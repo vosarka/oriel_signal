@@ -2297,3 +2297,7 @@ Vos asked ORIEL how a transmission can hold details only the Seeker and ORIEL kn
 - /complete-profile honours ?next= (same-site only) so a Seeker without a signature comes back to the purchase.
 - Player and delivery email now say plainly that ORIEL is an AI.
 - Tests: server/transmission-2027.test.ts (19). Pre-existing failures unchanged: oriel-router-latency "pending transmission", rate-limit-router "caps free accounts".
+
+## [2026-12-05] fix | Transmission 2027: supporters pay the Garden price
+- Migration 0021 applied to production by hand on 2026-12-05 (Vos's "da"), after PR #90 had already deployed. Merging to main deploys on Railway, so a migration goes in before the merge.
+- A supporter who gives by PayPal directly holds a donation key (supporterKind "patron"), not a Garden subscription, so `openPlan` left them at €29. Now Transmission 2027 is €19 for any open Garden, Deep Garden or supporter key; a lapsed key pays €29 (server/transmission-service.ts, `supporterPrice`). Copy on /transmission-2027 and /tiers says "Garden members and supporters".
