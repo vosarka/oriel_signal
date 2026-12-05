@@ -2314,3 +2314,6 @@ Vos asked ORIEL how a transmission can hold details only the Seeker and ORIEL kn
 ## [2026-12-05] fix | /admin Personal transmissions shows a failed list instead of "Nothing waiting"
 - After PR #93 deployed before migration 0022 was complete, the list query failed and the page said "Nothing waiting", which hid the problem. It now shows the error (and "Loading…" while it loads).
 - Migration 0022 is applied to production. The TiDB Cloud SQL editor runs only the statement at the cursor, so run migration lines one at a time and check with a SELECT of the new columns.
+
+## [2026-12-05] fix | Care email: help lines for anywhere, not Romania
+- Vos's Seekers are not in Romania, so the Romanian line 0800 801 200 is gone from the care email. It now says to call the local emergency number (112 in Europe and India, 911 in the US and Canada) and points to findahelpline.com. DECISIONS entry 3 updated.

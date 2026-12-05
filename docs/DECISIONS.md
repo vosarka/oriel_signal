@@ -97,8 +97,9 @@ reading is never sent and never written again. Instead:
   paused reading should go out.
 - The Seeker gets one email in a plain human voice, signed "ORIEL Signal", not
   ORIEL's voice. English only. It says why the reading was paused, that no
-  person read their words, gives every help line (112, the Romanian line
-  0800 801 200, findahelpline.com) since where they live is unknown, says
+  person read their words, gives help that works anywhere (the local
+  emergency number, 112 or 911, and findahelpline.com) since where they live
+  is unknown and Vos's Seekers are not in Romania, says
   what happened to the money, and says "if we got this wrong, reply and tell
   us; a person (Vos) reads every reply". No "order again" line: it could read
   as selling to someone in crisis.

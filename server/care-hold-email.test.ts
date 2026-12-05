@@ -9,7 +9,7 @@ describe("the care email for a held transmission", () => {
 
   it("gives every help line, since where the Seeker lives is unknown", () => {
     expect(refunded.text).toContain("112");
-    expect(refunded.text).toContain("0800 801 200");
+    expect(refunded.text).toContain("911");
     expect(refunded.text).toContain("findahelpline.com");
   });
 
