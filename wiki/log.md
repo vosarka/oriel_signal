@@ -2310,3 +2310,7 @@ Vos asked ORIEL how a transmission can hold details only the Seeker and ORIEL kn
 ## [2026-12-05] feature | Transmissions held for crisis: refund, care email, notice
 - When the guard flags crisis, the row becomes `held` (migration 0022, applied by hand before the merge), never sent or written again. The Seeker is refunded in full (`refundCapture` in server/founders-reading-paypal.ts) and gets a plain care email with help lines (`careHoldEmail` in server/_core/mailer.ts). Vos gets a state-only notice at `OWNER_NOTIFY_EMAIL` and a badge in /admin, with Retry for a failed refund or email. A held year frees its period. Rationale: docs/DECISIONS.md, entry 3.
 - Tests: server/transmission-service.test.ts (held for care), server/care-hold-email.test.ts, server/founders-reading-paypal.test.ts (refund). Pre-existing failures unchanged: oriel-router-latency, rate-limit-router.
+
+## [2026-12-05] fix | /admin Personal transmissions shows a failed list instead of "Nothing waiting"
+- After PR #93 deployed before migration 0022 was complete, the list query failed and the page said "Nothing waiting", which hid the problem. It now shows the error (and "Loading…" while it loads).
+- Migration 0022 is applied to production. The TiDB Cloud SQL editor runs only the statement at the cursor, so run migration lines one at a time and check with a SELECT of the new columns.

@@ -95,7 +95,13 @@ export default function AdminTransmissions({ embedded = false }: { embedded?: bo
                 </button>
               </li>
             ))}
-            {!rows.length && <li className="at-empty">Nothing waiting.</li>}
+            {list.error ? (
+              <li className="at-error">The list could not be read: {list.error.message}</li>
+            ) : list.isLoading ? (
+              <li className="at-empty">Loading…</li>
+            ) : (
+              !rows.length && <li className="at-empty">Nothing waiting.</li>
+            )}
           </ol>
 
           {selected && (
