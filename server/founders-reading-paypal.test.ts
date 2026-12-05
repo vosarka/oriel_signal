@@ -10,7 +10,7 @@ vi.mock("./_core/env", () => ({
 }));
 vi.mock("./paypal-webhook", () => ({ handlePayPalWebhook: vi.fn() }));
 
-import { captureReadingOrder, createReadingOrder, readingCustomId } from "./founders-reading-paypal";
+import { captureReadingOrder, createReadingOrder, readingCustomId, refundCapture } from "./founders-reading-paypal";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -127,5 +127,33 @@ describe("capture that is held or retried", () => {
     await expect(
       captureReadingOrder({ transmissionId: 7, paypalOrderId: "ORDER1", priceEur: 10 }, fetch as never)
     ).resolves.toEqual({ captureId: "CAP1", pending: false });
+  });
+});
+
+describe("refunding a held transmission", () => {
+  it("refunds the capture in full, with a request id so a retry is the same refund", async () => {
+    const fetch = paypal({ id: "REF1", status: "COMPLETED" }, 201);
+    await expect(
+      refundCapture({ captureId: "CAP1", requestId: "transmission-refund-7" }, fetch as never)
+    ).resolves.toEqual({ refundId: "REF1", pending: false });
+    const [url, init] = fetch.mock.calls[1];
+    expect(url).toBe("https://paypal.test/v2/payments/captures/CAP1/refund");
+    expect((init?.headers as Record<string, string>)["PayPal-Request-Id"]).toBe("transmission-refund-7");
+    expect(init?.body).toBe("{}");
+  });
+
+  it("accepts a refund PayPal is still processing", async () => {
+    await expect(
+      refundCapture({ captureId: "CAP1", requestId: "r" }, paypal({ id: "REF1", status: "PENDING" }, 201) as never)
+    ).resolves.toEqual({ refundId: "REF1", pending: true });
+  });
+
+  it.each([
+    ["a 4xx", { name: "UNPROCESSABLE_ENTITY" }, 422],
+    ["a failed refund", { id: "REF1", status: "FAILED" }, 201],
+  ])("throws on %s", async (_label, body, status) => {
+    await expect(refundCapture({ captureId: "CAP1", requestId: "r" }, paypal(body, status) as never)).rejects.toThrow(
+      /refund failed/
+    );
   });
 });

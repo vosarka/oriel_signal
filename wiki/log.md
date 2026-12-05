@@ -2306,3 +2306,7 @@ Vos asked ORIEL how a transmission can hold details only the Seeker and ORIEL kn
 - Vos asked not to read people's private words. ORIEL writes, the guard checks (server/transmission-guard.ts), and it is voiced and sent at once. Flagged drafts are rewritten (3 tries) and never stored; crisis holds at once; the guard fails closed.
 - /admin gets no text, words or token for a Seeker's transmission; manual approve is refused. The Echo and Vos's own tests stay readable. Rationale: docs/DECISIONS.md, entry 2.
 - Copy changed in ReadingInputFields, FoundersReading, Transmission2027, Tiers, the player, the delivery email and ORIEL's platform bulletin.
+
+## [2026-12-05] feature | Transmissions held for crisis: refund, care email, notice
+- When the guard flags crisis, the row becomes `held` (migration 0022, applied by hand before the merge), never sent or written again. The Seeker is refunded in full (`refundCapture` in server/founders-reading-paypal.ts) and gets a plain care email with help lines (`careHoldEmail` in server/_core/mailer.ts). Vos gets a state-only notice at `OWNER_NOTIFY_EMAIL` and a badge in /admin, with Retry for a failed refund or email. A held year frees its period. Rationale: docs/DECISIONS.md, entry 3.
+- Tests: server/transmission-service.test.ts (held for care), server/care-hold-email.test.ts, server/founders-reading-paypal.test.ts (refund). Pre-existing failures unchanged: oriel-router-latency, rate-limit-router.

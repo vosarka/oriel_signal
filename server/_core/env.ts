@@ -90,6 +90,8 @@ export const ENV = {
   // ─── Resend (Email OTP) ────────────────────────────────────────────
   resendApiKey: process.env.RESEND_API_KEY ?? "",
   resendFrom: process.env.RESEND_FROM ?? "",
+  /** Vos's own address: held-transmission notices, and where a Seeker's reply to a care email goes. */
+  ownerNotifyEmail: process.env.OWNER_NOTIFY_EMAIL ?? "",
 
   // ─── Twilio (Phone SMS) ────────────────────────────────────────────
   twilioAccountSid: process.env.TWILIO_ACCOUNT_SID ?? "",

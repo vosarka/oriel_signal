@@ -1175,6 +1175,8 @@ export const personalTransmissions = mysqlTable(
       "voiced",
       "delivered",
       "failed",
+      /** The guard found a crisis in the Seeker's words: refunded, told why, never sent. */
+      "held",
     ])
       .default("requested")
       .notNull(),
@@ -1193,6 +1195,10 @@ export const personalTransmissions = mysqlTable(
     paypalOrderId: varchar("paypalOrderId", { length: 64 }),
     paypalCaptureId: varchar("paypalCaptureId", { length: 64 }),
     paidAt: timestamp("paidAt"),
+    refundId: varchar("refundId", { length: 64 }),
+    refundedAt: timestamp("refundedAt"),
+    /** When the Seeker of a held transmission was told why, and where to find help. */
+    careEmailedAt: timestamp("careEmailedAt"),
     approvedAt: timestamp("approvedAt"),
     deliveredAt: timestamp("deliveredAt"),
     createdAt: timestamp("createdAt").defaultNow().notNull(),

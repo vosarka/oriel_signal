@@ -7,7 +7,12 @@ import { TRPCError } from "@trpc/server";
 import { ENV } from "./_core/env";
 import { invokeLLM } from "./_core/llm";
 import { parseModelJson } from "./_core/json";
-import { sendTransmissionDeliveryEmail } from "./_core/mailer";
+import {
+  sendCareHoldEmail,
+  sendOwnerHoldNotice,
+  sendTransmissionDeliveryEmail,
+  type CarePayment,
+} from "./_core/mailer";
 import { generateChunkedSpeech, ORIEL_VOICES } from "./oriel-tts-chain";
 import { buildStaticSignatureContext } from "./oriel-umm";
 import { codonAtLongitude } from "./daily-codon";
@@ -21,6 +26,7 @@ import {
   captureReadingOrder,
   createPaypalOrder,
   createReadingOrder,
+  refundCapture,
 } from "./founders-reading-paypal";
 import { foundersReadingPrice, launchSeatsLeft } from "../shared/founders-reading";
 import { TRANSMISSION_2027, transmission2027Open, transmission2027Price } from "../shared/transmission-2027";
@@ -380,6 +386,7 @@ async function writeScript(id: number): Promise<void> {
   const seeker = await seekerFor(row);
   const kind = row.kind as TransmissionKind;
   let lastError = "the model returned an invalid script";
+  let crisis = false;
 
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
@@ -407,7 +414,10 @@ async function writeScript(id: number): Promise<void> {
         }
         lastError = `Held by the guard: ${verdict.flags.join(", ")}`;
         console.warn(`[transmissions] attempt ${attempt + 1} for ${id} held by the guard: ${verdict.flags.join(", ")}`);
-        if (holdsWithoutRetry(verdict)) break;
+        if (holdsWithoutRetry(verdict)) {
+          crisis = true;
+          break;
+        }
         continue;
       }
       console.warn(`[transmissions] attempt ${attempt + 1} for ${id} broke the contract`);
@@ -416,10 +426,95 @@ async function writeScript(id: number): Promise<void> {
       console.warn(`[transmissions] attempt ${attempt + 1} for ${id} failed:`, error);
     }
   }
+  if (crisis) return holdForCare(row);
   await tdb.updateTransmission(id, { status: "failed", failureReason: lastError, script: null });
 }
 
-/** Admin: write again. Never for an unpaid order, never over a delivered one. */
+// ── Held for care ────────────────────────────────────────────────────────
+
+const HELD_REASON = "Held by the guard: crisis";
+
+/**
+ * The guard found a crisis in the Seeker's own words. The reading is never
+ * sent or written again; the Seeker is refunded in full and told why, with
+ * help lines; Vos is told the state, never the words (decided with Vos,
+ * 2026-12-05). A held year frees its slot, so it can be ordered again.
+ */
+async function holdForCare(row: PersonalTransmission): Promise<void> {
+  await tdb.updateTransmission(row.id, {
+    status: "held",
+    script: null,
+    failureReason: HELD_REASON,
+    ...(row.kind === "year" ? { period: null } : {}),
+  });
+  await careForHeld(row);
+}
+
+/** Refund and care email, each done once; what failed is left for Retry. Never throws. */
+async function careForHeld(row: PersonalTransmission): Promise<void> {
+  const problems: string[] = [];
+  const paid = Boolean(row.paypalCaptureId && row.priceEur);
+  let refunded = Boolean(row.refundedAt);
+  if (paid && !refunded) {
+    try {
+      const { refundId } = await refundCapture({
+        captureId: row.paypalCaptureId!,
+        requestId: `transmission-refund-${row.id}`,
+      });
+      await tdb.updateTransmission(row.id, { refundId, refundedAt: new Date() });
+      refunded = true;
+    } catch (error) {
+      console.error(`[transmissions] refund for held ${row.id} failed:`, error);
+      problems.push("the refund failed");
+    }
+  }
+
+  let careEmail: "sent" | "failed" | "no address" = "sent";
+  if (!row.careEmailedAt) {
+    try {
+      const user = row.userId ? await getUserById(row.userId) : null;
+      if (!user?.email) {
+        careEmail = "no address";
+      } else {
+        const payment: CarePayment = !paid
+          ? { kind: "free" }
+          : { kind: refunded ? "refunded" : "refunding", amountEur: row.priceEur! };
+        await sendCareHoldEmail({ email: user.email, name: firstName(user.name), payment });
+        await tdb.updateTransmission(row.id, { careEmailedAt: new Date() });
+      }
+    } catch (error) {
+      console.error(`[transmissions] care email for held ${row.id} failed:`, error);
+      careEmail = "failed";
+      problems.push("the care email failed");
+    }
+  }
+
+  try {
+    await tdb.updateTransmission(row.id, {
+      failureReason: problems.length ? `${HELD_REASON}. ${problems.join(" and ")}: press Retry.` : HELD_REASON,
+    });
+    await sendOwnerHoldNotice({
+      id: row.id,
+      refund: !paid ? "none" : refunded ? "done" : "failed",
+      amountEur: row.priceEur ?? null,
+      careEmail,
+    });
+  } catch (error) {
+    console.error(`[transmissions] notice for held ${row.id} failed:`, error);
+  }
+}
+
+/** Admin: retry what failed for a held transmission (the refund, the care email). */
+export async function retryCareHold(id: number): Promise<void> {
+  const row = await tdb.getTransmission(id);
+  if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "No such transmission." });
+  if (row.status !== "held") {
+    throw new TRPCError({ code: "BAD_REQUEST", message: "Only a held transmission has a refund and care email to retry." });
+  }
+  await careForHeld(row);
+}
+
+/** Admin: write again. Never for an unpaid order, never over a delivered or held one. */
 export async function regenerateTransmission(id: number): Promise<void> {
   const row = await tdb.getTransmission(id);
   if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "No such transmission." });
@@ -428,6 +523,12 @@ export async function regenerateTransmission(id: number): Promise<void> {
   }
   if (row.status === "delivered") {
     throw new TRPCError({ code: "BAD_REQUEST", message: "This transmission was already delivered." });
+  }
+  if (row.status === "held") {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "Held for care: it is never written again. The Seeker was refunded and told why.",
+    });
   }
   await tdb.updateTransmission(id, { status: "requested", failureReason: null });
   await generateScript(id);
@@ -481,11 +582,30 @@ export async function approveTransmission(id: number, script: unknown): Promise<
 const DAY = 86_400_000;
 
 /**
- * What needs Vos: everything not yet delivered (oldest first), payments
- * stuck after PayPal approval in the last week, then deliveries of the last
- * month (newest first). Unbounded on purpose: a cap hid new requests.
+ * What needs Vos: everything not yet done (oldest first), payments stuck
+ * after PayPal approval in the last week, then what was done in the last
+ * month (newest first). Done is delivered, or held with its refund and care
+ * email through. Unbounded on purpose: a cap hid new requests.
  */
-type QueueRow = Pick<PersonalTransmission, "status" | "paypalOrderId" | "createdAt" | "deliveredAt">;
+type QueueRow = Pick<
+  PersonalTransmission,
+  | "status"
+  | "paypalOrderId"
+  | "paypalCaptureId"
+  | "priceEur"
+  | "createdAt"
+  | "deliveredAt"
+  | "refundedAt"
+  | "careEmailedAt"
+>;
+
+/** When a transmission stopped needing Vos, or null while it still does. */
+export function doneAt(r: QueueRow): Date | null {
+  if (r.status === "delivered") return r.deliveredAt;
+  if (r.status !== "held") return null;
+  const refundOwed = Boolean(r.paypalCaptureId && r.priceEur) && !r.refundedAt;
+  return refundOwed ? null : r.careEmailedAt;
+}
 
 export function adminQueue<T extends QueueRow>(rows: T[], now: Date): T[] {
   const age = (d: Date | null) => (d ? now.getTime() - new Date(d).getTime() : Infinity);
@@ -493,13 +613,13 @@ export function adminQueue<T extends QueueRow>(rows: T[], now: Date): T[] {
     .filter(r =>
       r.status === "pending_payment"
         ? Boolean(r.paypalOrderId) && age(r.createdAt) <= 7 * DAY
-        : r.status !== "delivered"
+        : r.status !== "delivered" && !doneAt(r)
     )
     .sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime());
-  const delivered = rows
-    .filter(r => r.status === "delivered" && age(r.deliveredAt) <= 30 * DAY)
-    .sort((a, b) => new Date(b.deliveredAt!).getTime() - new Date(a.deliveredAt!).getTime());
-  return [...waiting, ...delivered];
+  const done = rows
+    .filter(r => doneAt(r) && age(doneAt(r)) <= 30 * DAY)
+    .sort((a, b) => new Date(doneAt(b)!).getTime() - new Date(doneAt(a)!).getTime());
+  return [...waiting, ...done];
 }
 
 // ── Playing ──────────────────────────────────────────────────────────────

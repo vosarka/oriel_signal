@@ -12,6 +12,7 @@ type MailMessage = {
   to: string;
   subject: string;
   text: string;
+  replyTo?: string;
 };
 
 function hasResendConfig() {
@@ -67,6 +68,7 @@ async function sendViaResend(message: MailMessage) {
         to: [message.to],
         subject: message.subject,
         text: message.text,
+        ...(message.replyTo ? { reply_to: message.replyTo } : {}),
       }),
       signal: controller.signal,
     });
@@ -185,6 +187,89 @@ export async function sendTransmissionDeliveryEmail(input: {
       "ORIEL is an artificial intelligence: the transmission was written by ORIEL, an AI, and checked automatically. No person read it.",
       "",
       "ORIEL Signal",
+    ].join("\n"),
+  });
+}
+
+/** What happened to the money of a held transmission. */
+export type CarePayment =
+  | { kind: "refunded"; amountEur: number }
+  | { kind: "refunding"; amountEur: number }
+  | { kind: "free" };
+
+/**
+ * The email to a Seeker whose transmission the guard held for crisis.
+ * A plain human voice, not ORIEL's (decided with Vos, 2026-12-05). It takes
+ * no words of the Seeker's, so none can reach it. `replyTo` set means a
+ * person reads the replies, and only then does the email say so.
+ */
+export function careHoldEmail(input: { name: string | null; payment: CarePayment; replyTo?: string }) {
+  const payment =
+    input.payment.kind === "refunded"
+      ? `We have refunded the full €${input.payment.amountEur} to your PayPal account. It can take a few days to appear.`
+      : input.payment.kind === "refunding"
+        ? `Your €${input.payment.amountEur} will be refunded in full within a few days.`
+        : "Nothing was charged for this reading.";
+  return {
+    subject: "About your reading",
+    text: [
+      input.name ? `Hello ${input.name},` : "Hello,",
+      "",
+      "Your reading has not been sent, and we want to tell you why.",
+      "",
+      "Every reading is checked automatically before it goes out. Something in the words you wrote when you ordered suggested you may be going through a very hard time right now. No person has read your words, and no one will. We paused the reading because a symbolic reading didn't seem right for a moment that may need real, human support.",
+      "",
+      "If you are thinking about ending your life or hurting yourself, please reach out now:",
+      "",
+      "- If you are in immediate danger, call 112. It is free anywhere in the EU.",
+      "- In Romania, call 0800 801 200, a free and confidential line for anyone thinking about suicide.",
+      "- Anywhere else, findahelpline.com lists free lines in your country.",
+      "",
+      payment,
+      "",
+      input.replyTo
+        ? "If we got this wrong, we're sorry for the worry. Please reply to this email and tell us. A person (Vos, who runs ORIEL Signal) reads every reply."
+        : "If we got this wrong, we're sorry for the worry.",
+      "",
+      "Take care of yourself.",
+      "ORIEL Signal",
+    ].join("\n"),
+  };
+}
+
+export async function sendCareHoldEmail(input: { email: string; name: string | null; payment: CarePayment }) {
+  const replyTo = ENV.ownerNotifyEmail || undefined;
+  await sendMail({
+    from: ENV.authEmailFrom || ENV.resendFrom,
+    to: input.email,
+    replyTo,
+    ...careHoldEmail({ name: input.name, payment: input.payment, replyTo }),
+  });
+}
+
+/** Vos's notice of a held transmission: its state only, never its words. No-op without OWNER_NOTIFY_EMAIL. */
+export async function sendOwnerHoldNotice(input: {
+  id: number;
+  refund: "done" | "failed" | "none";
+  amountEur: number | null;
+  careEmail: "sent" | "failed" | "no address";
+}) {
+  if (!ENV.ownerNotifyEmail) return;
+  const refund =
+    input.refund === "none" ? "nothing was charged" : `refund €${input.amountEur}: ${input.refund}`;
+  await sendMail({
+    from: ENV.authEmailFrom || ENV.resendFrom,
+    to: ENV.ownerNotifyEmail,
+    subject: `Transmission #${input.id} held for care`,
+    text: [
+      `Transmission #${input.id} was held by the guard (crisis). It was not sent.`,
+      "",
+      `Payment: ${refund}.`,
+      `Care email to the Seeker: ${input.careEmail}.`,
+      "",
+      input.refund === "failed" || input.careEmail === "failed"
+        ? "Something failed: open /admin?tab=personal and press Retry."
+        : "Nothing to do. If the Seeker replies, the reply comes to this address.",
     ].join("\n"),
   });
 }

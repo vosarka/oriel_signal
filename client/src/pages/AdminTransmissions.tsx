@@ -35,6 +35,7 @@ export default function AdminTransmissions({ embedded = false }: { embedded?: bo
   const approve = trpc.admin.personalTransmissions.approve.useMutation({ onSuccess: refresh });
   const regenerate = trpc.admin.personalTransmissions.regenerate.useMutation({ onSuccess: refresh });
   const recheck = trpc.admin.personalTransmissions.recheckPayment.useMutation({ onSuccess: refresh });
+  const retryCare = trpc.admin.personalTransmissions.retryCare.useMutation({ onSuccess: refresh });
   const createTest = trpc.admin.personalTransmissions.createTest.useMutation({
     onSuccess: ({ id }) => {
       refresh();
@@ -86,7 +87,11 @@ export default function AdminTransmissions({ embedded = false }: { embedded?: bo
                 >
                   <span className="at-item__kind">{r.kind} · {r.source}</span>
                   <span className={`at-item__status at-item__status--${r.status}`}>{r.status}</span>
-                  {r.status !== "delivered" && <span className="at-item__due">{hoursLeft(r.dueAt)}</span>}
+                  {r.status === "held" ? (
+                    <span className="at-item__due">{r.careOwed ? "held for care · retry needed" : "held for care"}</span>
+                  ) : (
+                    r.status !== "delivered" && <span className="at-item__due">{hoursLeft(r.dueAt)}</span>
+                  )}
                 </button>
               </li>
             ))}
@@ -112,7 +117,32 @@ export default function AdminTransmissions({ embedded = false }: { embedded?: bo
                   {recheck.error && <p className="at-error">{recheck.error.message}</p>}
                 </div>
               )}
-              {selected.private && (
+              {selected.status === "held" && (
+                <div className="at-actions">
+                  <p className="at-count">
+                    Held for care. The guard found a crisis in the Seeker's own words, so it is never sent or
+                    written again. Refund:{" "}
+                    {!selected.paypalCaptureId || !selected.priceEur
+                      ? "nothing was charged"
+                      : selected.refundedAt
+                        ? `€${selected.priceEur} done`
+                        : `€${selected.priceEur} not yet`}
+                    . Care email: {selected.careEmailedAt ? "sent" : "not sent"}.
+                  </p>
+                  {selected.careOwed && (
+                    <button
+                      type="button"
+                      className="at-btn at-btn--primary"
+                      disabled={retryCare.isPending}
+                      onClick={() => retryCare.mutate({ id: selected.id })}
+                    >
+                      {retryCare.isPending ? "Retrying…" : "Retry"}
+                    </button>
+                  )}
+                  {retryCare.error && <p className="at-error">{retryCare.error.message}</p>}
+                </div>
+              )}
+              {selected.status !== "held" && selected.private && (
                 <div className="at-actions">
                   <p className="at-count">
                     Private. ORIEL wrote it and the guard checked it; no person reads it.
@@ -132,7 +162,7 @@ export default function AdminTransmissions({ embedded = false }: { embedded?: bo
                   {regenerate.error && <p className="at-error">{regenerate.error.message}</p>}
                 </div>
               )}
-              {!selected.private && (<>
+              {selected.status !== "held" && !selected.private && (<>
               {(["title", "mirror", "threshold", "gift"] as const).map(field => (
                 <label key={field} className="at-field">
                   <span>{field}</span>

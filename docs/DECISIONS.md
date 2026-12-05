@@ -83,6 +83,33 @@ bulletin now say no person reads it, instead of "read and approved by Vos".
 
 **Known limit.** A held crisis transmission reaches no one; Vos sees only the
 flag. What to do for that Seeker (a caring email, help lines) is still open.
+Closed by entry 3.
 
 **Not changed by this entry:** transmissions already promised under the old
 rule. Angela's gift (id 180004) is read and approved by Vos before this ships.
+
+## 3. A transmission held for crisis — 2026-12-05
+
+**Decided (Vos).** When the guard finds a crisis in the Seeker's own words, the
+reading is never sent and never written again. Instead:
+- The Seeker is refunded in full, automatically, every time. Holding someone's
+  money while they may be in crisis adds pressure, and no one can judge when a
+  paused reading should go out.
+- The Seeker gets one email in a plain human voice, signed "ORIEL Signal", not
+  ORIEL's voice. English only. It says why the reading was paused, that no
+  person read their words, gives every help line (112, the Romanian line
+  0800 801 200, findahelpline.com) since where they live is unknown, says
+  what happened to the money, and says "if we got this wrong, reply and tell
+  us; a person (Vos) reads every reply". No "order again" line: it could read
+  as selling to someone in crisis.
+- Vos gets a notice by email (`OWNER_NOTIFY_EMAIL`) and a badge in /admin:
+  the state only, never the words. Replies to the care email go to that
+  address; without it, the email does not promise a person reads replies.
+
+**How.** Status `held` (migration 0022) with `refundId`, `refundedAt`,
+`careEmailedAt`. A held year frees its period, so it can be ordered again.
+Refund and email are each done once; what fails stays held and shows Retry
+in /admin. Regenerate and Approve refuse a held row.
+
+**Not covered yet:** a reading held for other reasons (guard unavailable,
+three flagged drafts) still reaches no one, with the money taken. Next.
