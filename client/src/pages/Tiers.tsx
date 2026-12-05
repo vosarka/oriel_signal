@@ -393,7 +393,7 @@ export default function Tiers() {
         <section className="fh-garden" aria-labelledby="fh-reading-title">
           <h2 id="fh-reading-title" className="fh-h2">A personal reading from the founder</h2>
           <p className="fh-note">A personal transmission from your Tetradic Signature, written by
-            ORIEL and approved by Vos, in ORIEL’s voice or as text on screen.
+            ORIEL for you alone, in ORIEL’s voice or as text on screen.
             A separate, one-time purchase.</p>
           <div style={{ marginTop: "1.8rem" }}>
             <SignalButton href="/founders-reading">Explore Founder’s Reading</SignalButton>
@@ -403,7 +403,7 @@ export default function Tiers() {
         <section className="fh-garden" aria-labelledby="fh-year-title">
           <h2 id="fh-year-title" className="fh-h2">Transmission 2027</h2>
           <p className="fh-note">The whole of 2027, read by ORIEL from a Static Signature and the
-            year’s real sky, approved by Vos. €29 once, €19 for Garden members and supporters.
+            year’s real sky, for the Seeker alone. €29 once, €19 for Garden members and supporters.
             Offered until 31 January 2027.</p>
           <div style={{ marginTop: "1.8rem" }}>
             <SignalButton href="/transmission-2027">Explore Transmission 2027</SignalButton>

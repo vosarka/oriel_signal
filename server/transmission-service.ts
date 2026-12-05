@@ -26,6 +26,17 @@ import { foundersReadingPrice, launchSeatsLeft } from "../shared/founders-readin
 import { TRANSMISSION_2027, transmission2027Open, transmission2027Price } from "../shared/transmission-2027";
 import { openPlan } from "../shared/supporter-standing";
 import { supporterKind } from "../shared/supporter-access";
+import { guardTransmission, holdsWithoutRetry } from "./transmission-guard";
+
+/**
+ * Private: a transmission for one person. No person reads it, not even in
+ * /admin (decided with Vos, 2026-12-05); only its status and the guard's
+ * reason are shown. The monthly Echo, written for no one, stays readable,
+ * and so do Vos's own tests.
+ */
+export function isPrivate(row: { kind: string; userId: number | null }, viewerId?: number): boolean {
+  return row.kind !== "echo" && row.userId !== null && row.userId !== viewerId;
+}
 
 /**
  * Transmission 2027's lower price: an open Garden or Deep Garden, or an open
@@ -381,8 +392,23 @@ async function writeScript(id: number): Promise<void> {
       const raw = res.choices?.[0]?.message?.content;
       const parsed = parseModelJson<unknown>(typeof raw === "string" ? raw : JSON.stringify(raw));
       if (isValidScript(kind, parsed, seeker.name)) {
-        await tdb.updateTransmission(id, { status: "draft_ready", script: JSON.stringify(parsed), failureReason: null });
-        return;
+        // The monthly Echo speaks to no one in particular: Vos still reads it.
+        if (!isPrivate(row)) {
+          await tdb.updateTransmission(id, { status: "draft_ready", script: JSON.stringify(parsed), failureReason: null });
+          return;
+        }
+        // A personal one is read by no person: the guard checks it, and it
+        // is voiced and sent at once. A rejected draft is not kept.
+        const verdict = await guardTransmission(parsed, row.intention);
+        if (verdict.pass) {
+          await tdb.updateTransmission(id, { status: "draft_ready", script: JSON.stringify(parsed), failureReason: null });
+          await approveTransmission(id, parsed);
+          return;
+        }
+        lastError = `Held by the guard: ${verdict.flags.join(", ")}`;
+        console.warn(`[transmissions] attempt ${attempt + 1} for ${id} held by the guard: ${verdict.flags.join(", ")}`);
+        if (holdsWithoutRetry(verdict)) break;
+        continue;
       }
       console.warn(`[transmissions] attempt ${attempt + 1} for ${id} broke the contract`);
     } catch (error) {
@@ -390,7 +416,7 @@ async function writeScript(id: number): Promise<void> {
       console.warn(`[transmissions] attempt ${attempt + 1} for ${id} failed:`, error);
     }
   }
-  await tdb.updateTransmission(id, { status: "failed", failureReason: lastError });
+  await tdb.updateTransmission(id, { status: "failed", failureReason: lastError, script: null });
 }
 
 /** Admin: write again. Never for an unpaid order, never over a delivered one. */

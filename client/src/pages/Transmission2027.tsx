@@ -17,8 +17,8 @@ const PAGE = "/transmission-2027";
 function AiDisclosure() {
   return (
     <p className="fr-status" role="note">
-      ORIEL is an artificial intelligence. Transmission 2027 is written by ORIEL, an AI, and read and
-      approved by Vos Arkana before it is sent. It is a symbolic reading for self-inquiry, not a
+      ORIEL is an artificial intelligence. Transmission 2027 is written by ORIEL, an AI, and checked
+      automatically before it is sent; no person reads it. It is a symbolic reading for self-inquiry, not a
       prediction and not medical, legal or financial guidance.
     </p>
   );
@@ -48,7 +48,7 @@ function OrderTransmission() {
       .mutateAsync({ id })
       .then(() => {
         window.history.replaceState(null, "", PAGE);
-        setNotice("Received. The transmission reaches your email within 48 hours.");
+        setNotice("Received. The transmission usually reaches your email within minutes, always within 48 hours.");
       })
       .catch(e => setNotice(e.message));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -116,8 +116,8 @@ export default function Transmission2027() {
             <h1>Transmission<br /><em>2027</em></h1>
             <p className="fr-intro">The year, read from a Static Signature.</p>
             <p className="fr-description">ORIEL reads the whole of 2027 from the Seeker’s Static Signature
-              and the real movement of the slow bodies through the year. Vos Arkana reads and approves
-              every one before it is sent. It arrives in ORIEL’s voice, or as words on screen.</p>
+              and the real movement of the slow bodies through the year. No person reads it: it comes
+              only to the Seeker, in ORIEL’s voice, or as words on screen.</p>
             <SignalButton href="#transmission-details">Discover the transmission</SignalButton>
           </header>
 
@@ -143,8 +143,8 @@ export default function Transmission2027() {
                 and birthplace. Without one there is nothing true to read.</p></li>
               <li><h3>The year’s sky</h3><p>The positions of 2027 come from the Swiss Ephemeris and
                 are mapped through the Mandala to the Codons.</p></li>
-              <li><h3>Written, then read</h3><p>ORIEL writes the transmission. Vos reads and approves
-                it. It reaches the Seeker within 48 hours.</p></li>
+              <li><h3>Written for one person</h3><p>ORIEL writes the transmission and an automatic check
+                keeps it within ORIEL’s care. No person reads it. It usually arrives within minutes, always within 48 hours.</p></li>
             </ol>
           </section>
 

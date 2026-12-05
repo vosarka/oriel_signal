@@ -2301,3 +2301,8 @@ Vos asked ORIEL how a transmission can hold details only the Seeker and ORIEL kn
 ## [2026-12-05] fix | Transmission 2027: supporters pay the Garden price
 - Migration 0021 applied to production by hand on 2026-12-05 (Vos's "da"), after PR #90 had already deployed. Merging to main deploys on Railway, so a migration goes in before the merge.
 - A supporter who gives by PayPal directly holds a donation key (supporterKind "patron"), not a Garden subscription, so `openPlan` left them at €29. Now Transmission 2027 is €19 for any open Garden, Deep Garden or supporter key; a lapsed key pays €29 (server/transmission-service.ts, `supporterPrice`). Copy on /transmission-2027 and /tiers says "Garden members and supporters".
+
+## [2026-12-05] feature | Personal transmissions: no person reads them
+- Vos asked not to read people's private words. ORIEL writes, the guard checks (server/transmission-guard.ts), and it is voiced and sent at once. Flagged drafts are rewritten (3 tries) and never stored; crisis holds at once; the guard fails closed.
+- /admin gets no text, words or token for a Seeker's transmission; manual approve is refused. The Echo and Vos's own tests stay readable. Rationale: docs/DECISIONS.md, entry 2.
+- Copy changed in ReadingInputFields, FoundersReading, Transmission2027, Tiers, the player, the delivery email and ORIEL's platform bulletin.

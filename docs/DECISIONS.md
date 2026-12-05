@@ -52,3 +52,37 @@ for every personal transmission, not only this one.
 
 **Not done without Vos's "da":** applying migration 0021 to the production
 database, deploy, live PayPal orders, emails to users.
+
+---
+
+## 2. Personal transmissions are read by no person — 2026-12-05
+
+Supersedes the approval rule in entry 1 ("every transmission goes through
+Vos's queue before it is voiced and emailed").
+
+**Decided (Vos).** A personal transmission carries the Seeker's own words and,
+with consent, what ORIEL remembers of them. Vos does not want to read people's
+private lives, so no person reads a personal transmission, not even in /admin.
+
+**How.**
+- ORIEL writes it; the existing contract check runs (`isValidScript`).
+- The guard (`server/transmission-guard.ts`), a second model pass at
+  temperature 0, flags medical, legal or financial advice, predictions of
+  events, harm, identifying details, and crisis in the Seeker's own words.
+- Pass: voiced and emailed at once (usually minutes; 48 h stays the promise).
+- Flagged: ORIEL writes again, up to three drafts. Crisis holds at once, since
+  a rewrite cannot answer it. A rejected draft is not stored.
+- The guard fails closed: a model error or an unreadable verdict holds.
+- /admin receives no text, no Seeker's words and no access token for a
+  Seeker's transmission: only its state and the guard's reason. It cannot be
+  approved by hand; Regenerate is the only action.
+- Still read by Vos: the monthly Echo (written for no one) and his own tests.
+
+**Copy.** Every page, the consent, the player, the email and ORIEL's own
+bulletin now say no person reads it, instead of "read and approved by Vos".
+
+**Known limit.** A held crisis transmission reaches no one; Vos sees only the
+flag. What to do for that Seeker (a caring email, help lines) is still open.
+
+**Not changed by this entry:** transmissions already promised under the old
+rule. Angela's gift (id 180004) is read and approved by Vos before this ships.

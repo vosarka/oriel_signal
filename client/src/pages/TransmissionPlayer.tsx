@@ -15,7 +15,7 @@ import "./transmission-player.css";
 const MOVEMENT_LABEL = ["I · THE MIRROR", "II · THE THRESHOLD", "III · THE GIFT"] as const;
 const KIND_LABEL: Record<string, string> = { mirror: "MIRROR", threshold: "THRESHOLD", ritual: "RITUAL", echo: "ECHO", year: "YEAR 2027" };
 /** EU AI Act art. 50: the Seeker is told plainly that ORIEL is an AI. */
-const AI_DISCLOSURE = "ORIEL IS AN AI · WRITTEN BY ORIEL, READ AND APPROVED BY VOS ARKANA";
+const AI_DISCLOSURE = "ORIEL IS AN AI · THIS TRANSMISSION WAS WRITTEN BY ORIEL";
 const ACQUIRE_MS = 3500;
 const TEXT_KEY = "oriel.transmission.text";
 

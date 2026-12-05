@@ -31,7 +31,7 @@ function OrderReading() {
       .mutateAsync({ id })
       .then(() => {
         window.history.replaceState(null, "", "/founders-reading");
-        setNotice("Received. Your transmission reaches your email within 48 hours.");
+        setNotice("Received. Your transmission usually reaches your email within minutes, always within 48 hours.");
       })
       .catch(e => setNotice(e.message));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -79,11 +79,11 @@ export default function FoundersReading() {
       <SignalPageShell chamber="revelation" className="founders-reading">
         <main className="fr-wrap">
           <header className="fr-hero">
-            <p className="fr-kicker">A personal transmission · Approved by the founder</p>
+            <p className="fr-kicker">A personal transmission · For your ears only</p>
             <h1>Founder’s<br /><em>Reading</em></h1>
             <p className="fr-intro">Your Tetradic Signature, made clear.</p>
-            <p className="fr-description">ORIEL writes it from your Tetradic Signature, and Vos Arkana
-              reads and approves every one before it reaches you. Hear it in ORIEL’s voice,
+            <p className="fr-description">ORIEL writes it from your Tetradic Signature. No person reads it: an automatic
+              check keeps it within ORIEL’s care, and it comes only to you. Hear it in ORIEL’s voice,
               or follow it as words on screen.</p>
             <SignalButton href="#reading-details">Discover the reading</SignalButton>
           </header>
@@ -109,8 +109,8 @@ export default function FoundersReading() {
                 If the time is unknown, keep that uncertainty visible in your profile.</p></li>
               <li><h3>A moment of presence</h3><p>Optionally complete the breathing and Signal Check
                 exercise. Its three questions record how you feel today.</p></li>
-              <li><h3>Written, then read</h3><p>ORIEL writes your transmission. Vos reads and
-                approves it. It reaches you within 48 hours.</p></li>
+              <li><h3>Written for you alone</h3><p>ORIEL writes your transmission and an automatic
+                check keeps it within ORIEL’s care. No person reads it. It usually reaches you within minutes, always within 48 hours.</p></li>
             </ol>
           </section>
 
