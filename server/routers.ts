@@ -2887,7 +2887,7 @@ export const appRouter = router({
     personalTransmissions: router({
       list: adminProcedure.query(async ({ ctx }) => {
         const { listForAdmin } = await import("./transmission-db");
-        const { TRANSMISSION_DUE_HOURS, adminQueue, isPrivate } = await import("./transmission-service");
+        const { TRANSMISSION_DUE_HOURS, adminQueue, doneAt, isPrivate } = await import("./transmission-service");
         const rows = adminQueue(await listForAdmin(), new Date());
         return rows.map(r => {
           // A Seeker's transmission never leaves the server for /admin: no text, no words of theirs.
@@ -2898,6 +2898,8 @@ export const appRouter = router({
             intention: hidden ? null : r.intention,
             accessToken: hidden ? "" : r.accessToken,
             private: hidden,
+            /** Held for crisis, with its refund or care email still to go through. */
+            careOwed: r.status === "held" && !doneAt(r),
             dueAt: new Date(
               (r.paidAt ?? r.createdAt).getTime() + TRANSMISSION_DUE_HOURS * 3_600_000
             ),
@@ -2934,6 +2936,13 @@ export const appRouter = router({
         .mutation(async ({ input }) => {
           const { regenerateTransmission } = await import("./transmission-service");
           await regenerateTransmission(input.id);
+          return { success: true };
+        }),
+      retryCare: adminProcedure
+        .input(z.object({ id: z.number().int().positive() }))
+        .mutation(async ({ input }) => {
+          const { retryCareHold } = await import("./transmission-service");
+          await retryCareHold(input.id);
           return { success: true };
         }),
       createTest: adminProcedure

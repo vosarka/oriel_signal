@@ -99,18 +99,21 @@ export async function getTransmissionForPeriod(
 }
 
 /**
- * The admin queue's raw rows: drops abandoned checkouts older than a week
- * and deliveries older than a month. adminQueue() in the service orders
- * and filters precisely; no row cap, since a cap hid new requests.
+ * The admin queue's raw rows: drops abandoned checkouts older than a week,
+ * and deliveries and settled holds older than a month. adminQueue() in the
+ * service orders and filters precisely; no row cap, since a cap hid new requests.
  */
 export async function listForAdmin() {
   const db = await requireDb();
+  const t = personalTransmissions;
   return db
-    .select({ ...light, hasAudio: sql<boolean>`${personalTransmissions.audioBase64} IS NOT NULL` })
-    .from(personalTransmissions)
+    .select({ ...light, hasAudio: sql<boolean>`${t.audioBase64} IS NOT NULL` })
+    .from(t)
     .where(
-      sql`NOT (${personalTransmissions.status} = 'pending_payment' AND ${personalTransmissions.createdAt} < NOW() - INTERVAL 7 DAY)
-        AND NOT (${personalTransmissions.status} = 'delivered' AND ${personalTransmissions.deliveredAt} < NOW() - INTERVAL 30 DAY)`
+      sql`NOT (${t.status} = 'pending_payment' AND ${t.createdAt} < NOW() - INTERVAL 7 DAY)
+        AND NOT (${t.status} = 'delivered' AND ${t.deliveredAt} < NOW() - INTERVAL 30 DAY)
+        AND NOT (${t.status} = 'held' AND ${t.careEmailedAt} < NOW() - INTERVAL 30 DAY
+          AND (${t.refundedAt} IS NOT NULL OR ${t.paypalCaptureId} IS NULL))`
     )
     .orderBy(asc(personalTransmissions.createdAt));
 }

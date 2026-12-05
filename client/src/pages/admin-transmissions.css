@@ -7,6 +7,7 @@
 .at-item.is-active, .at-item:hover { border-color: #d8b56d; }
 .at-item__status { color: #bda36b; text-transform: uppercase; letter-spacing: 0.12em; }
 .at-item__status--failed { color: #5ba4a4; }
+.at-item__status--held { color: #5ba4a4; }
 .at-item__due { color: rgba(255, 247, 230, 0.6); }
 .at-empty { color: rgba(255, 247, 230, 0.6); }
 .at-editor { display: grid; gap: 1rem; }

@@ -173,3 +173,31 @@ export async function capturePaypalOrder(
   if (!lookup.ok) throw new Error(`PayPal capture failed (${res.status})`);
   return validateCapture((await lookup.json().catch(() => null)) as PayPalOrder | null, input);
 }
+
+/**
+ * Refunds a capture in full (an empty body is a full refund). The request id
+ * is stable per thing refunded, so a retry is the same refund, never a second.
+ */
+export async function refundCapture(
+  input: { captureId: string; requestId: string },
+  fetchImpl: Fetch = fetch
+): Promise<{ refundId: string; pending: boolean }> {
+  const token = await accessToken(fetchImpl);
+  const res = await fetchImpl(
+    `${ENV.paypalApiBaseUrl}/v2/payments/captures/${encodeURIComponent(input.captureId)}/refund`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+        "PayPal-Request-Id": input.requestId,
+      },
+      body: "{}",
+    }
+  );
+  const body = (await res.json().catch(() => null)) as { id?: string; status?: string } | null;
+  if (!res.ok || !body?.id || (body.status !== "COMPLETED" && body.status !== "PENDING")) {
+    throw new Error(`PayPal refund failed (${res.status}${body?.status ? `, ${body.status}` : ""})`);
+  }
+  return { refundId: body.id, pending: body.status === "PENDING" };
+}

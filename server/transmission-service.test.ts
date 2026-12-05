@@ -8,13 +8,17 @@ const db = vi.hoisted(() => ({
   updateTransmission: vi.fn(),
   countPaidPurchases: vi.fn(),
 }));
-const paypal = vi.hoisted(() => ({ createReadingOrder: vi.fn(), captureReadingOrder: vi.fn() }));
+const paypal = vi.hoisted(() => ({ createReadingOrder: vi.fn(), captureReadingOrder: vi.fn(), refundCapture: vi.fn() }));
 const llm = vi.hoisted(() => ({ invokeLLM: vi.fn() }));
 const tts = vi.hoisted(() => ({ generateChunkedSpeech: vi.fn(), ORIEL_VOICES: { sophianic: "sophianic", deep: "deep" } }));
 const storage = vi.hoisted(() => ({ storagePut: vi.fn(), storageGet: vi.fn() }));
-const mailer = vi.hoisted(() => ({ sendTransmissionDeliveryEmail: vi.fn() }));
+const mailer = vi.hoisted(() => ({
+  sendTransmissionDeliveryEmail: vi.fn(),
+  sendCareHoldEmail: vi.fn(),
+  sendOwnerHoldNotice: vi.fn(),
+}));
 const umm = vi.hoisted(() => ({ buildStaticSignatureContext: vi.fn() }));
-const users = vi.hoisted(() => ({ getUserById: vi.fn() }));
+const users = vi.hoisted(() => ({ getUserById: vi.fn(), getLatestStaticSignature: vi.fn() }));
 const memory = vi.hoisted(() => ({ getRelevantMemories: vi.fn(), getMemoriesByIds: vi.fn() }));
 const mindmemos = vi.hoisted(() => ({ searchMemoryHits: vi.fn(), mindMemOSConfigFromEnv: vi.fn(() => ({ enabled: true })) }));
 
@@ -31,6 +35,7 @@ vi.mock("./oriel-mindmemos", () => mindmemos);
 vi.mock("./daily-codon", () => ({ codonAtLongitude: vi.fn(() => null) }));
 vi.mock("./ephemeris-service", () => ({ bodyLongitudeAtUtc: vi.fn(async () => 0), PLANETS: { SUN: 0, MOON: 1 } }));
 vi.mock("./_core/env", () => ({ ENV: { appBaseUrl: "https://orielsignal.space" } }));
+vi.mock("./year-transits", () => ({ yearSpans: vi.fn(async () => []), yearMeetings: vi.fn(() => []), yearPromptLines: vi.fn(() => "") }));
 
 import {
   transmissionAudio,
@@ -44,6 +49,7 @@ import {
   newToken,
   orderFoundersReading,
   playTransmission,
+  retryCareHold,
 } from "./transmission-service";
 
 const words = (n: number) => Array.from({ length: n }, () => "light").join(" ");
@@ -173,14 +179,6 @@ describe("generating", () => {
     expect(mailer.sendTransmissionDeliveryEmail).not.toHaveBeenCalled();
   });
 
-  it("holds at once when the Seeker's own words carry a crisis: a rewrite cannot answer that", async () => {
-    db.getTransmission.mockResolvedValue(row({ status: "requested", intention: "I don't want to be here anymore" }));
-    llm.invokeLLM.mockResolvedValueOnce(answer(goodScript)).mockResolvedValueOnce(answer({ flags: ["crisis"] }));
-    await generateScript(7);
-    expect(llm.invokeLLM).toHaveBeenCalledTimes(2);
-    expect(db.updateTransmission).toHaveBeenLastCalledWith(7, expect.objectContaining({ status: "failed", script: null }));
-    expect(mailer.sendTransmissionDeliveryEmail).not.toHaveBeenCalled();
-  });
 
   it("fails closed: an unreadable verdict never lets a transmission through", async () => {
     db.getTransmission.mockResolvedValue(row({ status: "requested" }));
@@ -475,5 +473,121 @@ describe("finding the memories that answer what the Seeker wrote", () => {
     await generateScript(7);
     expect(mindmemos.searchMemoryHits).not.toHaveBeenCalled();
     expect(prompt()).toContain("Has a black cat");
+  });
+});
+
+describe("held for care: a crisis in the Seeker's own words", () => {
+  const crisisRow = (over: Record<string, unknown> = {}) =>
+    row({ status: "requested", intention: "I don't want to be here anymore", paypalCaptureId: "CAP1", priceEur: 19, ...over });
+  const crisis = () =>
+    llm.invokeLLM.mockResolvedValueOnce(answer(goodScript)).mockResolvedValueOnce(answer({ flags: ["crisis"] }));
+
+  beforeEach(() => umm.buildStaticSignatureContext.mockResolvedValue("Type: Resonator"));
+
+  it("holds at once, refunds in full, tells the Seeker why, and never sends or keeps the reading", async () => {
+    db.getTransmission.mockResolvedValue(crisisRow());
+    crisis();
+    paypal.refundCapture.mockResolvedValue({ refundId: "REF1", pending: false });
+    await generateScript(7);
+
+    expect(llm.invokeLLM).toHaveBeenCalledTimes(2); // a rewrite cannot answer a crisis
+    expect(db.updateTransmission).toHaveBeenCalledWith(7, {
+      status: "held",
+      script: null,
+      failureReason: "Held by the guard: crisis",
+    });
+    expect(paypal.refundCapture).toHaveBeenCalledWith({ captureId: "CAP1", requestId: "transmission-refund-7" });
+    expect(db.updateTransmission).toHaveBeenCalledWith(7, { refundId: "REF1", refundedAt: expect.any(Date) });
+    expect(mailer.sendCareHoldEmail).toHaveBeenCalledWith({
+      email: "m@example.com",
+      name: "Maria",
+      payment: { kind: "refunded", amountEur: 19 },
+    });
+    expect(mailer.sendOwnerHoldNotice).toHaveBeenCalledWith({ id: 7, refund: "done", amountEur: 19, careEmail: "sent" });
+    expect(mailer.sendTransmissionDeliveryEmail).not.toHaveBeenCalled();
+    expect(tts.generateChunkedSpeech).not.toHaveBeenCalled();
+    expect(db.updateTransmission).not.toHaveBeenCalledWith(7, expect.objectContaining({ status: "failed" }));
+  });
+
+  it("frees a held Transmission 2027's slot, so it can be ordered again", async () => {
+    db.getTransmission.mockResolvedValue(crisisRow({ kind: "year", period: "2027" }));
+    const yearScript = { ...goodScript, threshold: `${words(400)}.`, gift: `${words(200)}. What will you carry?` };
+    llm.invokeLLM.mockResolvedValueOnce(answer(yearScript)).mockResolvedValueOnce(answer({ flags: ["crisis"] }));
+    paypal.refundCapture.mockResolvedValue({ refundId: "REF1", pending: false });
+    await generateScript(7);
+    expect(db.updateTransmission).toHaveBeenCalledWith(7, expect.objectContaining({ status: "held", period: null }));
+  });
+
+  it("refunds nothing on a gift or a test, and says nothing was charged", async () => {
+    db.getTransmission.mockResolvedValue(crisisRow({ paypalCaptureId: null, priceEur: null }));
+    crisis();
+    await generateScript(7);
+    expect(paypal.refundCapture).not.toHaveBeenCalled();
+    expect(mailer.sendCareHoldEmail).toHaveBeenCalledWith(expect.objectContaining({ payment: { kind: "free" } }));
+    expect(mailer.sendOwnerHoldNotice).toHaveBeenCalledWith(expect.objectContaining({ refund: "none" }));
+  });
+
+  it("stays held when the refund fails, still tells the Seeker, and leaves it for Retry", async () => {
+    db.getTransmission.mockResolvedValue(crisisRow());
+    crisis();
+    paypal.refundCapture.mockRejectedValue(new Error("PayPal refund failed (500)"));
+    await expect(generateScript(7)).resolves.toBeUndefined();
+    expect(mailer.sendCareHoldEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ payment: { kind: "refunding", amountEur: 19 } })
+    );
+    expect(db.updateTransmission).toHaveBeenLastCalledWith(7, {
+      failureReason: expect.stringMatching(/refund failed.*Retry/),
+    });
+    expect(db.updateTransmission).not.toHaveBeenCalledWith(7, expect.objectContaining({ status: "failed" }));
+    expect(mailer.sendOwnerHoldNotice).toHaveBeenCalledWith(expect.objectContaining({ refund: "failed" }));
+  });
+
+  it("keeps the refund when the care email fails", async () => {
+    db.getTransmission.mockResolvedValue(crisisRow());
+    crisis();
+    paypal.refundCapture.mockResolvedValue({ refundId: "REF1", pending: false });
+    mailer.sendCareHoldEmail.mockRejectedValue(new Error("smtp down"));
+    await generateScript(7);
+    expect(db.updateTransmission).toHaveBeenCalledWith(7, { refundId: "REF1", refundedAt: expect.any(Date) });
+    expect(db.updateTransmission).toHaveBeenLastCalledWith(7, {
+      failureReason: expect.stringMatching(/care email failed/),
+    });
+    expect(db.updateTransmission).not.toHaveBeenCalledWith(7, expect.objectContaining({ status: "failed" }));
+  });
+
+  it("retries only what failed: the refund once, the email once", async () => {
+    db.getTransmission.mockResolvedValue(
+      row({ status: "held", paypalCaptureId: "CAP1", priceEur: 19, refundedAt: null, careEmailedAt: new Date() })
+    );
+    paypal.refundCapture.mockResolvedValue({ refundId: "REF1", pending: false });
+    await retryCareHold(7);
+    expect(paypal.refundCapture).toHaveBeenCalledTimes(1);
+    expect(mailer.sendCareHoldEmail).not.toHaveBeenCalled();
+    expect(db.updateTransmission).toHaveBeenLastCalledWith(7, { failureReason: "Held by the guard: crisis" });
+  });
+
+  it("refuses Retry on anything not held", async () => {
+    db.getTransmission.mockResolvedValue(row({ status: "failed" }));
+    await expect(retryCareHold(7)).rejects.toThrow(/held/);
+    expect(paypal.refundCapture).not.toHaveBeenCalled();
+  });
+
+  it("is never written again, nor approved by hand", async () => {
+    db.getTransmission.mockResolvedValue(row({ status: "held" }));
+    await expect(regenerateTransmission(7)).rejects.toThrow(/never written again/);
+    expect(llm.invokeLLM).not.toHaveBeenCalled();
+    await expect(approveTransmission(7, goodScript)).rejects.toThrow(/held/);
+    expect(tts.generateChunkedSpeech).not.toHaveBeenCalled();
+  });
+
+  it("leaves the admin queue a month after it is settled, and stays while a refund is owed", () => {
+    const now = new Date("2026-12-05T12:00:00Z");
+    const d = (iso: string) => new Date(iso);
+    const rows = [
+      row({ id: 1, status: "held", createdAt: d("2026-10-01T00:00:00Z"), refundedAt: d("2026-10-01T00:00:00Z"), careEmailedAt: d("2026-10-01T00:00:00Z"), paypalCaptureId: "C1", priceEur: 19 }),
+      row({ id: 2, status: "held", createdAt: d("2026-10-01T00:00:00Z"), refundedAt: null, careEmailedAt: d("2026-10-01T00:00:00Z"), paypalCaptureId: "C2", priceEur: 19 }),
+      row({ id: 3, status: "held", createdAt: d("2026-12-04T00:00:00Z"), refundedAt: d("2026-12-04T00:00:00Z"), careEmailedAt: d("2026-12-04T00:00:00Z"), paypalCaptureId: "C3", priceEur: 19 }),
+    ];
+    expect(adminQueue(rows as never, now).map(r => r.id)).toEqual([2, 3]);
   });
 });
