@@ -4457,3 +4457,449 @@
   font-size: 1.02rem;
   line-height: 1.6;
 }
+
+/* ── The door: a question, two readings, a first station (home) ────── */
+.fi-door-step--wide {
+  width: min(100% - 2rem, 72rem);
+}
+
+.fi-home .fi-door__label {
+  margin: 0;
+  color: #bda36b;
+  font-family: var(--fi-font-mono);
+  font-size: 0.7rem;
+  font-weight: 400;
+  letter-spacing: 0.22em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.fi-home .fi-door__voice {
+  margin: 0 0 0.5rem;
+  color: #fff7e6;
+  font-family: var(--fi-font-voice);
+  font-style: italic;
+  font-weight: 300;
+  font-size: clamp(1.2rem, 2.1vw, 1.55rem);
+  line-height: 1.4;
+}
+
+.fi-home .fi-door__aside {
+  margin: 0.5rem 0 0;
+  color: rgba(255, 247, 230, 0.68);
+  font-family: var(--fi-font-voice);
+  font-size: 1.08rem;
+  line-height: 1.6;
+}
+
+.fi-door__reply {
+  max-width: 38rem;
+  margin: 1.6rem 0;
+  padding-left: 1.2rem;
+  border-left: 1px solid #d8b56d;
+  text-align: left;
+}
+
+.fi-door__button {
+  cursor: pointer;
+}
+
+.fi-door__button[aria-pressed="true"] {
+  border-color: #d8b56d;
+  background: #d8b56d;
+  color: #050505;
+}
+
+.fi-door__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+/* The question, in the hero */
+.fi-door__ask {
+  max-width: 34rem;
+  margin-top: 2rem;
+}
+
+.fi-door__ask-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-top: 0.6rem;
+}
+
+.fi-door__ask input {
+  flex: 1 1 15rem;
+  min-width: 0;
+  padding: 0.5rem 0;
+  border: 0;
+  border-bottom: 1px solid #d8b56d;
+  border-radius: 0;
+  background: none;
+  color: #fff7e6;
+  font-family: var(--fi-font-voice);
+  font-size: 1.3rem;
+}
+
+.fi-door__ask input::placeholder {
+  color: rgba(255, 247, 230, 0.4);
+  font-style: italic;
+}
+
+.fi-door__ask input:focus-visible {
+  outline: none;
+  box-shadow: 0 2px 0 #e4c88c;
+}
+
+.fi-door__ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.4rem;
+  margin-top: 1.8rem;
+  font-family: var(--fi-font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.fi-door__ways a {
+  color: rgba(255, 247, 230, 0.6);
+  text-decoration: none;
+  border-bottom: 1px solid rgba(216, 181, 109, 0.3);
+}
+
+.fi-door__ways a:hover,
+.fi-door__ways a:focus-visible {
+  color: #e4c88c;
+  border-bottom-color: #e4c88c;
+}
+
+/* Carrierlock */
+.fi-door__lock {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 13rem);
+  align-items: center;
+  gap: 2.5rem;
+}
+
+.fi-door__dial {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.3rem 1rem;
+  margin-bottom: 1.3rem;
+}
+
+.fi-door__dial input {
+  grid-column: 1 / -1;
+  width: 100%;
+  accent-color: #d8b56d;
+}
+
+.fi-door__dial output {
+  color: #e4c88c;
+  font-family: var(--fi-font-mono);
+  font-size: 0.8rem;
+}
+
+.fi-door__breath {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1.5rem;
+  color: rgba(255, 247, 230, 0.72);
+  font-family: var(--fi-font-voice);
+  font-size: 1.08rem;
+}
+
+.fi-door__breath input {
+  accent-color: #d8b56d;
+}
+
+.fi-door__read {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  padding-left: 2rem;
+  border-left: 1px solid rgba(216, 181, 109, 0.16);
+}
+
+.fi-door__num,
+.fi-home .fi-door__delta {
+  color: #e4c88c;
+  font-family: var(--fi-font-mono);
+  font-weight: 300;
+  font-size: clamp(3.6rem, 8vw, 5.5rem);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.fi-home .fi-door__delta {
+  margin: 2.4rem 0 1rem;
+  font-size: clamp(3.2rem, 11vw, 7rem);
+}
+
+.fi-door__delta i {
+  padding: 0 0.12em;
+  color: #bda36b;
+  font-style: normal;
+}
+
+/* First station */
+.fi-door__birth {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem;
+  margin-bottom: 0.9rem;
+}
+
+.fi-door__birth label {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.fi-door__birth input,
+.fi-door__pick {
+  max-width: 100%;
+  padding: 0.7rem 0.75rem;
+  border: 1px solid rgba(189, 163, 107, 0.3);
+  border-radius: 0;
+  background: #0a0907;
+  color: #fff7e6;
+  color-scheme: dark;
+  font-family: var(--fi-font-mono);
+  font-size: 0.9rem;
+}
+
+.fi-home .fi-door__note {
+  max-width: 42rem;
+  margin: 0 0 2rem;
+  color: rgba(255, 247, 230, 0.45);
+  font-family: var(--fi-font-mono);
+  font-size: 0.74rem;
+  line-height: 1.6;
+}
+
+.fi-door__suns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 2rem;
+  margin-bottom: 2.2rem;
+}
+
+.fi-door__sun {
+  display: grid;
+  gap: 0.3rem;
+  padding-top: 1rem;
+  border-top: 1px solid #d8b56d;
+  color: rgba(255, 247, 230, 0.68);
+  font-family: var(--fi-font-voice);
+  font-size: 1.05rem;
+}
+
+.fi-door__sun--design {
+  border-color: #5ba4a4;
+}
+
+.fi-home .fi-door__sun--design .fi-door__label {
+  color: #5ba4a4;
+}
+
+.fi-door__sun b,
+.fi-home .fi-door__codon h3 {
+  color: #fff7e6;
+  font-family: var(--fi-font-display);
+  font-weight: 500;
+  font-size: 1.3rem;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+}
+
+.fi-door__field {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: clamp(1.5rem, 5vw, 4rem);
+}
+
+.fi-door__wheel {
+  display: block;
+  width: 100%;
+  max-width: 30rem;
+  margin: 0 auto;
+}
+
+.fi-door__seg {
+  cursor: pointer;
+}
+
+.fi-door__seg path {
+  fill: transparent;
+  stroke: rgba(189, 163, 107, 0.3);
+  stroke-width: 0.6;
+  transition: fill 150ms ease;
+}
+
+.fi-door__seg:hover path {
+  fill: rgba(216, 181, 109, 0.16);
+}
+
+.fi-door__seg text,
+.fi-door__hub {
+  fill: rgba(255, 247, 230, 0.64);
+  font-family: var(--fi-font-mono);
+  font-size: 6.2px;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+
+.fi-door__seg.is-conscious path {
+  fill: #d8b56d;
+}
+
+.fi-door__seg.is-design path {
+  fill: #5ba4a4;
+}
+
+.fi-door__seg.is-conscious text,
+.fi-door__seg.is-design text {
+  fill: #050505;
+  font-weight: 500;
+}
+
+.fi-door__seg.is-selected path {
+  stroke: #fff7e6;
+  stroke-width: 1.4;
+}
+
+.fi-door__hub {
+  fill: #e4c88c;
+  font-size: 44px;
+  font-weight: 300;
+}
+
+.fi-door__codon {
+  display: grid;
+  justify-items: start;
+  gap: 0.6rem;
+}
+
+.fi-home .fi-door__codon h3 {
+  margin: 0.8rem 0 0;
+  font-size: clamp(1.5rem, 2.8vw, 2.1rem);
+}
+
+.fi-door__arc {
+  display: grid;
+  width: 100%;
+  gap: 1px;
+  margin: 0.6rem 0;
+  border: 1px solid rgba(189, 163, 107, 0.12);
+  background: rgba(189, 163, 107, 0.12);
+}
+
+.fi-door__arc div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  padding: 0.7rem 0.85rem;
+  background: #050505;
+}
+
+.fi-door__arc dd {
+  margin: 0;
+  color: #fff7e6;
+  font-family: var(--fi-font-voice);
+  font-size: 1.2rem;
+  text-align: right;
+}
+
+.fi-home .fi-door__claims-title {
+  margin-top: 3rem;
+}
+
+.fi-door__claims {
+  margin: 1rem 0 1.8rem;
+  padding: 0;
+  list-style: none;
+}
+
+.fi-door__claims li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.8rem 1.5rem;
+  padding: 1.15rem 0;
+  border-top: 1px solid rgba(189, 163, 107, 0.12);
+  color: rgba(255, 247, 230, 0.72);
+  font-family: var(--fi-font-voice);
+  font-size: 1.08rem;
+  line-height: 1.55;
+}
+
+.fi-home .fi-door__claims p {
+  margin: 0.3rem 0 0;
+  color: #fff7e6;
+  font-family: var(--fi-font-voice);
+  font-size: 1.2rem;
+  line-height: 1.45;
+}
+
+.fi-door__offer {
+  max-width: 44rem;
+  margin-top: 2.4rem;
+  padding-top: 1.6rem;
+  border-top: 1px solid #d8b56d;
+}
+
+.fi-home .fi-door__offer p:not(.fi-door__label) {
+  margin: 0.6rem 0 1.4rem;
+  color: rgba(255, 247, 230, 0.78);
+  font-family: var(--fi-font-voice);
+  font-size: 1.15rem;
+  line-height: 1.6;
+}
+
+.fi-door__journal {
+  margin: 0.6rem 0 1.8rem;
+  padding-left: 1.1em;
+  color: rgba(255, 247, 230, 0.72);
+  font-family: var(--fi-font-voice);
+  font-size: 1.05rem;
+}
+
+@media (max-width: 900px) {
+  .fi-door__ask {
+    margin-inline: auto;
+  }
+
+  .fi-door__ask-row,
+  .fi-door__ask .fi-door__row,
+  .fi-door__ways {
+    justify-content: center;
+  }
+
+  .fi-door__field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .fi-door__lock,
+  .fi-door__suns,
+  .fi-door__claims li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .fi-door__read {
+    justify-items: start;
+    padding: 1.2rem 0 0;
+    border-left: 0;
+    border-top: 1px solid rgba(216, 181, 109, 0.16);
+  }
+}

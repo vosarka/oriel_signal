@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "wouter";
 import Layout from "@/components/Layout";
 import {
   DecodedTitle,
@@ -14,6 +15,14 @@ import { buildHomeChamberStates, type ChamberKey } from "@shared/phase-gate";
 import { FIELD_LOG } from "@shared/field-log";
 import { INTRO_FILM_YOUTUBE_URL } from "@/lib/introFilm";
 import { getYouTubeEmbedUrl } from "@/lib/transmission-media";
+import {
+  DoorArrive,
+  DoorCarried,
+  DoorClose,
+  DoorQuestion,
+  DoorStation,
+  useDoor,
+} from "./HomeDoor";
 
 const INTRO_FILM_EMBED_URL = getYouTubeEmbedUrl(INTRO_FILM_YOUTUBE_URL);
 
@@ -110,6 +119,7 @@ function useInView<T extends Element>(threshold = 0.35) {
 export default function Home() {
   const receiverState = useReceiverState();
   const chamberStates = buildHomeChamberStates(receiverState);
+  const door = useDoor();
   const heroRef = useRef<HTMLElement | null>(null);
   const heroVideoRef = useRef<HTMLVideoElement | null>(null);
   const { ref: interceptRef, inView: interceptInView } =
@@ -256,21 +266,18 @@ export default function Home() {
                 intercepted, not authored.
               </p>
 
-              <div className="signal-hero__actions fi-hero__actions fi-enter fi-enter--actions">
-                <SignalButton href="/arcana">ENTER ARKIVA</SignalButton>
-                <SignalButton
-                  href="/tetradic-signature"
-                  variant="secondary"
-                >
-                  The Founder-Curated Bio-Signature
-                </SignalButton>
-                <SignalButton href="/founders-reading" variant="secondary">
-                  Founder’s Reading · Personal transmission
-                </SignalButton>
-                <SignalButton href="/bio-architecture" variant="secondary">
-                  Bio-Architecture
-                </SignalButton>
-              </div>
+              <DoorQuestion {...door} />
+
+              {/* The four rooms the hero used to open, for those who know the way. */}
+              <nav
+                className="fi-door__ways fi-enter fi-enter--actions"
+                aria-label="Straight to a room"
+              >
+                <Link href="/arcana">Arkiva</Link>
+                <Link href="/tetradic-signature">Bio-Signature</Link>
+                <Link href="/founders-reading">Founder’s Reading</Link>
+                <Link href="/bio-architecture">Bio-Architecture</Link>
+              </nav>
             </div>
           </div>
 
@@ -284,6 +291,11 @@ export default function Home() {
             <span />
           </div>
         </section>
+
+        {/* ── THE DOOR: arrive, first station, the question ───────────── */}
+        <DoorArrive {...door} />
+        <DoorStation {...door} />
+        <DoorCarried {...door} />
 
         {/* ── THE FILM: the intro film, kept here to watch again ─────── */}
         {INTRO_FILM_EMBED_URL && (
@@ -496,6 +508,9 @@ export default function Home() {
             ORIEL FIELD ARCHIVE · NODE VOS-ARKANA · END THRESHOLD
           </p>
         </section>
+
+        {/* ── THE DOOR CLOSES: the second reading, then the page ends ── */}
+        <DoorClose {...door} />
       </SignalPageShell>
     </Layout>
   );
