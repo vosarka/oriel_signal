@@ -1,5 +1,5 @@
 import { ENV } from "./_core/env";
-import { GARDEN_PLANS } from "../shared/supporter-access";
+import { GARDEN_ANNUAL_PLAN, GARDEN_PLANS, gardenSubscriptionPlanIds } from "../shared/supporter-access";
 import { handlePayPalWebhook, type PayPalWebhookPayload } from "./paypal-webhook";
 
 /**
@@ -9,6 +9,8 @@ import { handlePayPalWebhook, type PayPalWebhookPayload } from "./paypal-webhook
  */
 
 export type GardenPlan = keyof typeof GARDEN_PLANS;
+/** What a Seeker can subscribe to: a monthly plot, or Garden paid yearly. */
+export type SubscriptionPlan = GardenPlan | "garden_annual";
 
 type Fetch = typeof fetch;
 
@@ -32,10 +34,10 @@ const siteUrl = () => (ENV.appBaseUrl || "https://orielsignal.space").replace(/\
 /** Creates the subscription and returns PayPal's approval link. */
 export async function startGardenSubscription(
   userId: number,
-  plan: GardenPlan,
+  plan: SubscriptionPlan,
   fetchImpl: Fetch = fetch
 ): Promise<string> {
-  const planId = GARDEN_PLANS[plan];
+  const planId = plan === "garden_annual" ? GARDEN_ANNUAL_PLAN : GARDEN_PLANS[plan];
   if (!planId) throw new Error(`The ${plan} plan is not open yet`);
   const token = await accessToken(fetchImpl);
   const res = await fetchImpl(`${ENV.paypalApiBaseUrl}/v1/billing/subscriptions`, {
@@ -97,7 +99,7 @@ export async function confirmGardenSubscription(
   const ours =
     sub.status === "ACTIVE" &&
     sub.custom_id === `user-${userId}` &&
-    (Object.values(GARDEN_PLANS) as string[]).includes(sub.plan_id ?? "");
+    gardenSubscriptionPlanIds().includes(sub.plan_id ?? "");
   if (!ours || !sub.plan_id) return false;
   await handlePayPalWebhook({
     id: `return-${subscriptionId}`,

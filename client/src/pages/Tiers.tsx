@@ -7,7 +7,14 @@ import { GlowCard, SignalButton } from "@/components/oriel-signal/OrielSignalDes
 import { useAuth } from "@/_core/hooks/useAuth";
 import { getLoginUrl } from "@/const";
 import { trpc } from "@/lib/trpc";
-import { GARDEN_PLANS, supporterKind, TIER_ACCESS } from "@shared/supporter-access";
+import {
+  GARDEN_ANNUAL_PLAN,
+  GARDEN_ANNUAL_PRICE_EUR,
+  GARDEN_PLANS,
+  supporterKind,
+  TIER_ACCESS,
+} from "@shared/supporter-access";
+import { GARDEN_MONTH_PRICE_EUR } from "@shared/garden-month";
 import { holdsPlan } from "@shared/supporter-standing";
 import { RING_LADDER } from "@shared/rings";
 import "./tiers.css";
@@ -66,6 +73,12 @@ const RINGS = [56, 88, 120, 152, 184];
 const LAST_RING = RINGS.length - 1;
 
 type GardenPlan = keyof typeof GARDEN_PLANS;
+type Billing = "monthly" | "yearly";
+
+const euros = (n: number) => `€${n.toFixed(2)}`;
+/** Garden paid yearly, per month, and what twelve monthly payments would cost. */
+const ANNUAL_PER_MONTH = euros(GARDEN_ANNUAL_PRICE_EUR / 12);
+const TWELVE_MONTHS = euros(GARDEN_MONTH_PRICE_EUR.garden * 12);
 
 /**
  * The one comparison: free, and the two monthly plans. Each card lists
@@ -111,7 +124,8 @@ const PLANS = [
 ] as const;
 
 /** Join button for one Garden plot: sign in first, then PayPal. */
-function GardenAction({ plan }: { plan: GardenPlan }) {
+function GardenAction({ plan, billing }: { plan: GardenPlan; billing: Billing }) {
+  const yearly = plan === "garden" && billing === "yearly";
   const { user, isAuthenticated } = useAuth();
   const subscribe = trpc.garden.subscribe.useMutation({
     onSuccess: ({ approveUrl }) => {
@@ -157,10 +171,10 @@ function GardenAction({ plan }: { plan: GardenPlan }) {
         type="button"
         className="signal-button signal-button--primary"
         disabled={subscribe.isPending}
-        onClick={() => subscribe.mutate({ plan })}
+        onClick={() => subscribe.mutate({ plan: yearly ? "garden_annual" : plan })}
       >
         <span className="signal-button__seal" aria-hidden="true" />
-        {subscribe.isPending ? "Opening PayPal" : "Join · PayPal or card"}
+        {subscribe.isPending ? "Opening PayPal" : yearly ? "Join for a year · PayPal or card" : "Join · PayPal or card"}
       </button>
       {monthButton("Or one month, paid once")}
       {(subscribe.error || buyMonth.error) && (
@@ -232,6 +246,8 @@ function useGardenReturn() {
 export default function Tiers() {
   const rootRef = useRef<HTMLElement | null>(null);
   const gardenNotice = useGardenReturn();
+  // Yearly is offered only once its PayPal plan exists, and then it is the default.
+  const [billing, setBilling] = useState<Billing>(GARDEN_ANNUAL_PLAN ? "yearly" : "monthly");
 
   useLayoutEffect(() => {
     const root = rootRef.current;
@@ -349,15 +365,38 @@ export default function Tiers() {
               {gardenNotice}
             </p>
           )}
+          {GARDEN_ANNUAL_PLAN && (
+            <div className="fh-billing" role="radiogroup" aria-label="Pay Garden monthly or yearly">
+              {(["yearly", "monthly"] as const).map(b => (
+                <button
+                  key={b}
+                  type="button"
+                  role="radio"
+                  aria-checked={billing === b}
+                  className="fh-billing__option"
+                  onClick={() => setBilling(b)}
+                >
+                  {b === "yearly" ? "Yearly" : "Monthly"}
+                </button>
+              ))}
+            </div>
+          )}
           <div className="fh-garden__plots">
-            {PLANS.map(({ key, name, price, line, benefits }) => (
+            {PLANS.map(({ key, name, price, line, benefits }) => {
+              const yearly = key === "garden" && billing === "yearly";
+              return (
               <GlowCard key={key} className="fh-plot">
                 <header>
                   <h3>{name}</h3>
                   <p className="fh-plot__price">
-                    {price}
-                    {key !== "free" && <span> / month</span>}
+                    {yearly ? `€${GARDEN_ANNUAL_PRICE_EUR}` : price}
+                    {key !== "free" && <span>{yearly ? " / year" : " / month"}</span>}
                   </p>
+                  {yearly && (
+                    <p className="fh-plot__per">
+                      {ANNUAL_PER_MONTH} a month, against {TWELVE_MONTHS} paid monthly
+                    </p>
+                  )}
                 </header>
                 <p className="fh-plot__line">{line}</p>
                 <dl className="fh-plot__figures">
@@ -376,12 +415,16 @@ export default function Tiers() {
                     <li key={b}>{b}</li>
                   ))}
                 </ul>
-                {key !== "free" && <GardenAction plan={key} />}
+                {key !== "free" && <GardenAction plan={key} billing={billing} />}
               </GlowCard>
-            ))}
+              );
+            })}
           </div>
           <p className="fh-note">
-            Garden renews monthly through PayPal until you cancel. No PayPal
+            {GARDEN_ANNUAL_PLAN
+              ? "Garden renews through PayPal, each month or each year as you chose, until you cancel; a year cancelled stays open until its end. "
+              : "Garden renews monthly through PayPal until you cancel. "}
+            No PayPal
             account needed: you can pay by card on the PayPal page. Where a bank
             refuses automatic payments, choose one month, paid once: it opens
             the same plot for thirty days and never renews on its own. When your

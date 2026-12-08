@@ -1,6 +1,7 @@
 import { getDb } from "./db";
 import { users } from "../drizzle/schema";
 import { and, eq, sql } from "drizzle-orm";
+import { monthsPaidFor } from "../shared/supporter-access";
 
 /**
  * PayPal webhook event types
@@ -189,8 +190,9 @@ async function handleSubscriptionActivated(
   const startTime = payload.resource.start_time
     ? new Date(payload.resource.start_time)
     : new Date();
+  // A yearly Garden renews in twelve months, a monthly one in one.
   const renewalDate = new Date(startTime);
-  renewalDate.setMonth(renewalDate.getMonth() + 1);
+  renewalDate.setMonth(renewalDate.getMonth() + monthsPaidFor(payload.resource.plan_id));
 
   await db
     .update(users)
@@ -277,11 +279,12 @@ async function handleSubscriptionCancelled(
 
   const userId = parseInt(userIdMatch[1], 10);
 
-  // The month already paid for stays open; supporterKind closes it when
-  // this date passes. Without a last payment there is nothing to honour.
+  // The time already paid for stays open (a month, or a year on the yearly
+  // Garden); supporterKind closes it when this date passes. Without a last
+  // payment there is nothing to honour.
   const lastPayment = payload.resource.billing_info?.last_payment?.time;
   const paidThrough = lastPayment ? new Date(lastPayment) : null;
-  paidThrough?.setMonth(paidThrough.getMonth() + 1);
+  paidThrough?.setMonth(paidThrough.getMonth() + monthsPaidFor(payload.resource.plan_id));
 
   await db
     .update(users)

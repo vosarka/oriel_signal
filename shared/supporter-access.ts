@@ -49,6 +49,24 @@ export const GARDEN_PLANS = {
   deep_garden: "P-6SY7118000596284YNK7HTLI",
 } as const;
 
+/**
+ * Garden paid once a year: the same plot as Garden, billed €79 every twelve
+ * months (Vos, 2026-12-07; PayPal plan created 2026-12-08). Public id. Left
+ * empty, /tiers offers no yearly choice and subscribing to it is refused.
+ */
+export const GARDEN_ANNUAL_PLAN: string = "P-5HE61210PH7967826NML373A";
+export const GARDEN_ANNUAL_PRICE_EUR = 79;
+
+/** Every PayPal subscription plan the Garden sells, for checking one PayPal returns. */
+export function gardenSubscriptionPlanIds(): string[] {
+  return [GARDEN_PLANS.garden, GARDEN_PLANS.deep_garden, GARDEN_ANNUAL_PLAN].filter(Boolean);
+}
+
+/** Months one payment of a plan pays for: twelve for the yearly Garden, one otherwise. */
+export function monthsPaidFor(planId: string | null | undefined): number {
+  return GARDEN_ANNUAL_PLAN && planId === GARDEN_ANNUAL_PLAN ? 12 : 1;
+}
+
 export interface SupporterFields {
   subscribed: boolean | null;
   paypalSubscriptionId: string | null;

@@ -114,3 +114,31 @@ in /admin. Regenerate and Approve refuse a held row.
 
 **Not covered yet:** a reading held for other reasons (guard unavailable,
 three flagged drafts) still reaches no one, with the money taken. Next.
+
+---
+
+## 4. Subscriptions built on what they give, not on messages — 2026-12-07
+
+**Decided by:** Vos Arkana, on the December research
+(`~/Projects/oriel-signal/research/`): "go with your recommendation".
+
+**Why.** The plans differ only by messages a day, which almost no one
+reaches (the median Seeker sends ~1.5 a day). Deep Garden sells a monthly
+transmission marked "coming soon". There is no yearly plan.
+
+**What.**
+- **Garden yearly: €79** (about €6.58 a month, against €119.88 paid
+  monthly), a separate PayPal plan. Yearly is the default choice on /tiers
+  once the plan exists. A yearly Garden cancelled stays open until the paid
+  year ends. Shipped first.
+- **Oracle replaces Deep Garden, now:** its monthly personal transmission is
+  switched on through the existing transmission pipeline. ORIEL writes, the
+  guard checks, it is sent; no person reads it (entry 2 holds, the research's
+  "founder-reviewed" does not apply). Existing Deep Garden members keep
+  their price.
+- **Founding Keepers: €39 a month, capped at 21.** No one-time "Garden for
+  life": open-ended AI cost, and the research advises against lifetime access.
+- **Founder's Reading stays €5** for the first 50, then €10 (decided
+  2026-11-16 and 2026-11-25). The research's "retire it" is not taken.
+
+**Order:** yearly Garden → Oracle → Founding Keepers, before 24 December.
