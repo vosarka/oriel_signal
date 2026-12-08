@@ -2317,3 +2317,10 @@ Vos asked ORIEL how a transmission can hold details only the Seeker and ORIEL kn
 
 ## [2026-12-05] fix | Care email: help lines for anywhere, not Romania
 - Vos's Seekers are not in Romania, so the Romanian line 0800 801 200 is gone from the care email. It now says to call the local emergency number (112 in Europe and India, 911 in the US and Canada) and points to findahelpline.com. DECISIONS entry 3 updated.
+
+## [2026-12-07] feature | Garden paid yearly
+- €79 a year, a separate PayPal plan (`GARDEN_ANNUAL_PLAN` in shared/supporter-access.ts). Plan `P-5HE61210PH7967826NML373A`, created by Vos in PayPal on 2026-12-08 (product "Garden – Yearly", €79 every year, no trial). Left empty, /tiers would show no yearly choice and `garden.subscribe` with `garden_annual` would be refused. Rationale: docs/DECISIONS.md, entry 4.
+- /tiers: a Yearly / Monthly switch above the plots, Yearly by default; only the Garden card changes. The price line says "€6.58 a month, against €119.88 paid monthly" (no invented strike-through price).
+- The webhook reads the plan: a yearly Garden renews in 12 months, and one cancelled stays open 12 months from its last payment, not 1 (`monthsPaidFor`). A return from PayPal accepts the yearly plan (`gardenSubscriptionPlanIds`).
+- Product image for PayPal: client/public/garden-yearly.png (made with fal, gold on void).
+- Tests: server/garden-annual.test.ts, server/garden-paypal.test.ts.

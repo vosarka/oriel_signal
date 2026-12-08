@@ -337,7 +337,7 @@ export const appRouter = router({
         }
       }),
     subscribe: protectedProcedure
-      .input(z.object({ plan: z.enum(["garden", "deep_garden"]) }))
+      .input(z.object({ plan: z.enum(["garden", "deep_garden", "garden_annual"]) }))
       .mutation(async ({ input, ctx }) => {
         const { supporterKind } = await import("@shared/supporter-access");
         // A second subscription would bill twice; changing plans goes

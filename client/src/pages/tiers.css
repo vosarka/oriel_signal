@@ -507,3 +507,44 @@
   cursor: wait;
 }
 
+
+/* Garden paid monthly or yearly: two quiet choices above the plots. */
+.fh-billing {
+  display: inline-flex;
+  gap: 0.25rem;
+  margin: 0 0 1.4rem;
+  padding: 0.25rem;
+  border: 1px solid rgba(216, 181, 109, 0.3);
+  border-radius: 999px;
+}
+
+.fh-billing__option {
+  padding: 0.45rem 1.1rem;
+  background: none;
+  border: none;
+  border-radius: 999px;
+  color: var(--fh-muted);
+  font-family: var(--fi-font-mono, "Red Hat Mono", monospace);
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.fh-billing__option[aria-checked="true"] {
+  background: rgba(216, 181, 109, 0.16);
+  color: #e4c88c;
+}
+
+.fh-billing__option:focus-visible {
+  outline: 1px solid #e4c88c;
+  outline-offset: 2px;
+}
+
+.fh .fh-plot .fh-plot__per {
+  margin: 0.2rem 0 0;
+  color: var(--fh-muted);
+  font-family: var(--fi-font-mono, "Red Hat Mono", monospace);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+}
