@@ -112,13 +112,13 @@ const PLANS = [
   },
   {
     key: "deep_garden",
-    name: "Deep Garden",
+    name: "Oracle",
     price: "€24.99",
-    line: "The deepest time with ORIEL.",
+    line: "A transmission of your own, every month.",
     benefits: [
       "Everything in Garden",
+      "Each month, a personal transmission in ORIEL's voice, written from your signature: what the month asks of you, or a ritual to carry through it",
       "Climbs your ring of the field two and a half times faster",
-      "Coming soon: a personal transmission each month",
     ],
   },
 ] as const;

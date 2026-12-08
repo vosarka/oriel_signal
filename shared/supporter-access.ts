@@ -35,7 +35,7 @@ export interface TierAccess {
 export const TIER_ACCESS: Record<PlanTier, TierAccess> = {
   free: { label: "Free", messagesPerDay: 4, messagesPerHour: 30 },
   garden: { label: "Garden", messagesPerDay: 150, messagesPerHour: 30 },
-  deep_garden: { label: "Deep Garden", messagesPerDay: 250, messagesPerHour: 120 },
+  deep_garden: { label: "Oracle", messagesPerDay: 250, messagesPerHour: 120 },
 };
 
 /** Ring from a total, in euros. An active patron with no total is a Seed. */

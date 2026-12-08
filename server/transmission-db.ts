@@ -1,8 +1,10 @@
 /** Every query on personal_transmissions, so the service stays testable. */
 import { and, asc, desc, eq, getTableColumns, isNotNull, isNull, sql } from "drizzle-orm";
 import { getDb } from "./db";
+import { GARDEN_PLANS } from "../shared/supporter-access";
 import {
   personalTransmissions,
+  users,
   type InsertPersonalTransmission,
   type PersonalTransmission,
 } from "../drizzle/schema";
@@ -167,4 +169,20 @@ export async function listDeliveredEchoes(): Promise<PersonalTransmission[]> {
     .from(personalTransmissions)
     .where(and(eq(personalTransmissions.kind, "echo"), eq(personalTransmissions.status, "delivered")))
     .orderBy(desc(personalTransmissions.deliveredAt));
+}
+
+/** Seekers on the Oracle plan (stored as Deep Garden), open or not: the caller checks. */
+export async function listOracleCandidates() {
+  const db = await requireDb();
+  return db
+    .select({
+      id: users.id,
+      subscribed: users.subscribed,
+      paypalSubscriptionId: users.paypalSubscriptionId,
+      paypalPlanId: users.paypalPlanId,
+      subscriptionStatus: users.subscriptionStatus,
+      subscriptionRenewalDate: users.subscriptionRenewalDate,
+    })
+    .from(users)
+    .where(eq(users.paypalPlanId, GARDEN_PLANS.deep_garden));
 }

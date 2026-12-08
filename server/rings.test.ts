@@ -112,9 +112,9 @@ describe("which plan is open, and what to call it", () => {
     expect(holdsPlan(deepMonth, "deep_garden", now)).toBe(true);
   });
 
-  it("calls a donor's key a Supporter and a bought Deep month Deep Garden, in /admin as on the profile", () => {
+  it("calls a donor's key a Supporter and a bought Deep month Oracle, in /admin as on the profile", () => {
     expect(supporterLabel(donorKey, now)).toBe("Supporter");
-    expect(supporterLabel(deepMonth, now)).toBe("Deep Garden");
+    expect(supporterLabel(deepMonth, now)).toBe("Oracle");
     expect(supporterLabel({ ...donorKey, subscribed: false }, now)).toBe("Free");
   });
 });

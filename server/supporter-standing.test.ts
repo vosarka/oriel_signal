@@ -43,7 +43,7 @@ describe("supporterStanding", () => {
       subscriptionRenewalDate: "2026-11-02T00:00:00Z",
       donated: 0,
     };
-    expect(supporterStanding(garden, now)).toMatchObject({ tier: "deep_garden", label: "Deep Garden", kind: "garden", seal: 3, cancelled: false });
+    expect(supporterStanding(garden, now)).toMatchObject({ tier: "deep_garden", label: "Oracle", kind: "garden", seal: 3, cancelled: false });
     expect(supporterStanding(garden, now).renewsOn?.toISOString()).toBe("2026-11-02T00:00:00.000Z");
     const cancelled = supporterStanding({ ...garden, subscriptionStatus: "cancelled" }, now);
     expect(cancelled).toMatchObject({ cancelled: true, renewsOn: null });

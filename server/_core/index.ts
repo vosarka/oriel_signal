@@ -18,6 +18,7 @@ import { setupTranscribeWebSocket } from "../mistral-transcribe-ws";
 import { registerSignatureStripeWebhookRoute } from "../signature-letter-webhook-route";
 import { registerTetradicSignaturePayPalWebhookRoute } from "../tetradic-signature-paypal-webhook-route";
 import { getOrCreateTodaysSignal } from "../daily-signal-service";
+import { startOracleMonth } from "../oracle-monthly";
 import { registerDailySignalFeedRoute } from "../daily-signal-feed";
 import { registerTransmissionAudioRoute } from "../transmission-audio-route";
 import {
@@ -121,6 +122,28 @@ function scheduleOracleStream() {
   setInterval(tick, DAILY_SIGNAL_CHECK_INTERVAL_MS);
 }
 
+// Oracle's monthly transmission: hourly is plenty, since a member is owed
+// one a month and the (userId, period) index makes a second tick a no-op.
+const ORACLE_MONTH_INTERVAL_MS = 60 * 60 * 1000;
+let oracleMonthRunning = false;
+
+function scheduleOracleMonth() {
+  const tick = async () => {
+    if (oracleMonthRunning) return;
+    oracleMonthRunning = true;
+    try {
+      const started = await startOracleMonth();
+      if (started.length) console.log(`[oracle-monthly] started ${started.join(", ")}`);
+    } catch (error) {
+      console.error("[oracle-monthly] scheduled step failed:", error);
+    } finally {
+      oracleMonthRunning = false;
+    }
+  };
+  tick();
+  setInterval(tick, ORACLE_MONTH_INTERVAL_MS);
+}
+
 async function startServer() {
   // Print the resolved LLM chain first: env vars live outside the repo, so
   // this is the only place a deployment reveals which models it will call.
@@ -132,6 +155,7 @@ async function startServer() {
   await runMigrations();
   scheduleDailySignalGeneration();
   scheduleOracleStream();
+  scheduleOracleMonth();
 
   const app = express();
   const server = createServer(app);

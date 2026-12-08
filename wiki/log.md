@@ -2324,3 +2324,8 @@ Vos asked ORIEL how a transmission can hold details only the Seeker and ORIEL kn
 - The webhook reads the plan: a yearly Garden renews in 12 months, and one cancelled stays open 12 months from its last payment, not 1 (`monthsPaidFor`). A return from PayPal accepts the yearly plan (`gardenSubscriptionPlanIds`).
 - Product image for PayPal: client/public/garden-yearly.png (made with fal, gold on void).
 - Tests: server/garden-annual.test.ts, server/garden-paypal.test.ts.
+
+## [2026-12-08] feature | Oracle replaces Deep Garden, monthly transmission on
+- The Deep Garden is shown as **Oracle** everywhere a Seeker reads it (/tiers, plan label, supporter lock, one-month PayPal order, field log, ORIEL's bulletin). Inside the code and the database it is still `deep_garden`, on the same PayPal plan `P-6SY7118000596284YNK7HTLI` at €24.99, so existing members keep their price and nothing migrates.
+- server/oracle-monthly.ts: an hourly tick (server/_core/index.ts) starts one personal transmission a month for each open Oracle member who has a signature: `source: "deep_garden"`, `period: "YYYY-MM"`, kind `threshold` in odd months and `ritual` in even ones. It goes through `generateScript`: ORIEL writes, the guard checks, it is voiced and emailed; no person reads it (DECISIONS entries 2 and 4). The (userId, period) unique index keeps it to one a month.
+- /tiers no longer sells it as "Coming soon". Tests: server/oracle-monthly.test.ts.
