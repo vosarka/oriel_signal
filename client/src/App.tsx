@@ -48,6 +48,9 @@ import OracleDetail from "./pages/OracleDetail";
 import NatalProfile from "./pages/NatalProfile";
 import SignalCheck from "./pages/SignalCheck";
 import SignalGrounding from "./pages/SignalGrounding";
+import ArgTransmission from "./pages/ArgTransmission";
+import SignalLog from "./pages/SignalLog";
+import Curtain from "./pages/Curtain";
 
 function ConduitRoute() {
   return (
@@ -91,6 +94,9 @@ function Router() {
       <Route path={"/complete-profile"} component={NatalProfile} />
       <Route path={"/signal/check"} component={SignalCheck} />
       <Route path={"/signal/grounding"} component={SignalGrounding} />
+      <Route path={"/signal/log"} component={SignalLog} />
+      <Route path={"/tx/:slug"} component={ArgTransmission} />
+      <Route path={"/curtain"} component={Curtain} />
       <Route
         path={"/current-resonance"}
         component={() => {
