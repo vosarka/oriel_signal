@@ -29,12 +29,12 @@ describe("the Garden's PayPal subscriptions", () => {
 
   it("creates the subscription for this account and returns the approval link", async () => {
     const fetch = paypal({ links: [{ rel: "approve", href: "https://paypal.test/approve" }] });
-    await expect(startGardenSubscription(12, "deep_garden", fetch as never)).resolves.toBe(
+    await expect(startGardenSubscription(12, "garden", fetch as never)).resolves.toBe(
       "https://paypal.test/approve"
     );
     const body = JSON.parse(String(fetch.mock.calls[1][1]?.body));
     expect(body).toMatchObject({
-      plan_id: GARDEN_PLANS.deep_garden,
+      plan_id: GARDEN_PLANS.garden,
       custom_id: "user-12",
       application_context: { return_url: "https://orielsignal.space/tiers?garden=return" },
     });
@@ -67,5 +67,13 @@ describe("the Garden's PayPal subscriptions", () => {
     const fetch = paypal(active);
     await expect(confirmGardenSubscription(12, "../v1/other", fetch as never)).resolves.toBe(false);
     expect(fetch).not.toHaveBeenCalled();
+  });
+});
+
+describe("the Keeper's PayPal plans", () => {
+  it("refuses to subscribe to a Keeper plan PayPal does not have yet", async () => {
+    const { KEEPER_PLANS } = await import("../shared/supporter-access");
+    if (KEEPER_PLANS.monthly) return;
+    await expect(startGardenSubscription(12, "keeper", (() => {}) as never)).rejects.toThrow("not open yet");
   });
 });

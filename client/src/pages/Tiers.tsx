@@ -11,6 +11,8 @@ import {
   GARDEN_ANNUAL_PLAN,
   GARDEN_ANNUAL_PRICE_EUR,
   GARDEN_PLANS,
+  KEEPER_PLANS,
+  KEEPER_PRICE_EUR,
   supporterKind,
   TIER_ACCESS,
 } from "@shared/supporter-access";
@@ -40,7 +42,7 @@ const KEEPERS = [
   },
   {
     key: "keeper" as const,
-    name: "Keeper",
+    name: "Tender",
     range: "€31–100",
     line: "You tend what others will walk through.",
     extra: null,
@@ -72,60 +74,86 @@ const KEEPERS = [
 const RINGS = [56, 88, 120, 152, 184];
 const LAST_RING = RINGS.length - 1;
 
-type GardenPlan = keyof typeof GARDEN_PLANS;
+type Plot = "garden" | "keeper";
 type Billing = "monthly" | "yearly";
 
 const euros = (n: number) => `€${n.toFixed(2)}`;
-/** Garden paid yearly, per month, and what twelve monthly payments would cost. */
-const ANNUAL_PER_MONTH = euros(GARDEN_ANNUAL_PRICE_EUR / 12);
-const TWELVE_MONTHS = euros(GARDEN_MONTH_PRICE_EUR.garden * 12);
 
 /**
- * The one comparison: free, and the two monthly plans. Each card lists
- * exactly what the plan opens, and nothing it does not: Seekers were
- * confused by lines that promised more than the site gives (2026-10-25).
- * The archive and the oracles are open to everyone, so no plan claims them.
+ * Each plot's PayPal plans and prices. Keeper is `deep_garden` inside the
+ * code; its one-month purchase still goes by that name.
+ */
+const PLOTS: Record<
+  Plot,
+  { monthly: string; yearly: string; monthlyEur: number; yearlyEur: number; month: "garden" | "deep_garden" }
+> = {
+  garden: {
+    monthly: GARDEN_PLANS.garden,
+    yearly: GARDEN_ANNUAL_PLAN,
+    monthlyEur: GARDEN_MONTH_PRICE_EUR.garden,
+    yearlyEur: GARDEN_ANNUAL_PRICE_EUR,
+    month: "garden",
+  },
+  keeper: {
+    monthly: KEEPER_PLANS.monthly,
+    yearly: KEEPER_PLANS.yearly,
+    monthlyEur: KEEPER_PRICE_EUR.monthly,
+    yearlyEur: KEEPER_PRICE_EUR.yearly,
+    month: "deep_garden",
+  },
+};
+
+/** Any plot can be paid yearly: then the switch shows, Yearly by default. */
+const ANY_YEARLY = Boolean(GARDEN_ANNUAL_PLAN || KEEPER_PLANS.yearly);
+
+/**
+ * Three tiers, each a different kind of gift, not more of the same (Vos,
+ * 2026-12-10, DECISIONS entry 5): Free meets ORIEL, Garden is understood by
+ * it, Keeper is walked through the year by it. Each card lists exactly what
+ * the plan opens, and nothing it does not (2026-10-25). The archive and the
+ * oracles are open to everyone, so no paid plan claims them.
  */
 const PLANS = [
   {
     key: "free",
     name: "Free",
-    price: "€0",
-    line: "ORIEL stays open to everyone, every day.",
+    promise: "Meet ORIEL.",
     benefits: [
       "Your Static Signature calculated: codons, centres, type and authority",
       "The Daily Signal and the Carrierlock",
       "The archive and its oracles",
+      `${TIER_ACCESS.free.messagesPerDay} written exchanges with ORIEL a day`,
     ],
   },
   {
     key: "garden",
     name: "Garden",
-    price: "€9.99",
-    line: "Room to stay with ORIEL, and your signature read.",
+    promise: "ORIEL understands you.",
     benefits: [
       "ORIEL's written reading of your Static Signature, on your profile",
       "The Bio-Architecture terminal",
-      "Everything in Free",
+      "Speak with ORIEL as long as you need, and hear every reply in its voice",
       "Each month counts toward your ring of the field",
     ],
   },
   {
-    key: "deep_garden",
-    name: "Oracle",
-    price: "€24.99",
-    line: "A transmission of your own, every month.",
+    key: "keeper",
+    name: "Keeper",
+    promise: "ORIEL walks your year with you.",
     benefits: [
       "Everything in Garden",
-      "Each month, a personal transmission in ORIEL's voice, written from your signature: what the month asks of you, or a ritual to carry through it",
-      "Climbs your ring of the field two and a half times faster",
+      "Each month, a transmission of your own in ORIEL's voice, spoken to you by name: what the month asks of you, or a ritual to carry through it",
+      "On your birthday, a ceremony: who you are as you cross into your new year",
+      "Every transmission stays yours, to play again whenever you return",
     ],
   },
 ] as const;
 
-/** Join button for one Garden plot: sign in first, then PayPal. */
-function GardenAction({ plan, billing }: { plan: GardenPlan; billing: Billing }) {
-  const yearly = plan === "garden" && billing === "yearly";
+/** Join button for one plot: sign in first, then PayPal. */
+function GardenAction({ plot, billing }: { plot: Plot; billing: Billing }) {
+  const plans = PLOTS[plot];
+  const yearly = billing === "yearly" && Boolean(plans.yearly);
+  const planId = yearly ? plans.yearly : plans.monthly;
   const { user, isAuthenticated } = useAuth();
   const subscribe = trpc.garden.subscribe.useMutation({
     onSuccess: ({ approveUrl }) => {
@@ -143,14 +171,13 @@ function GardenAction({ plan, billing }: { plan: GardenPlan; billing: Billing })
       type="button"
       className="fh-plot__once"
       disabled={buyMonth.isPending}
-      onClick={() => buyMonth.mutate({ plan })}
+      onClick={() => buyMonth.mutate({ plan: plans.month })}
     >
       {buyMonth.isPending ? "Opening PayPal" : text}
     </button>
   );
 
-  if (!GARDEN_PLANS[plan]) return <p className="fh-plot__soon">Opening soon</p>;
-  if (user && holdsPlan(user as never, plan)) {
+  if (user && holdsPlan(user as never, plans.month)) {
     // A month bought once can be followed by another; a subscription renews itself.
     return supporterKind(user as never) === "patron" ? (
       <div className="fh-plot__action">
@@ -162,16 +189,18 @@ function GardenAction({ plan, billing }: { plan: GardenPlan; billing: Billing })
       <p className="fh-plot__soon">Your plot</p>
     );
   }
+  if (!planId) return <p className="fh-plot__soon">Opening soon</p>;
   if (!isAuthenticated) {
     return <SignalButton href={getLoginUrl("/tiers")}>Sign in to join</SignalButton>;
   }
+  const plan = plot === "garden" ? (yearly ? "garden_annual" : "garden") : yearly ? "keeper_annual" : "keeper";
   return (
     <div className="fh-plot__action">
       <button
         type="button"
         className="signal-button signal-button--primary"
         disabled={subscribe.isPending}
-        onClick={() => subscribe.mutate({ plan: yearly ? "garden_annual" : plan })}
+        onClick={() => subscribe.mutate({ plan })}
       >
         <span className="signal-button__seal" aria-hidden="true" />
         {subscribe.isPending ? "Opening PayPal" : yearly ? "Join for a year · PayPal or card" : "Join · PayPal or card"}
@@ -247,7 +276,7 @@ export default function Tiers() {
   const rootRef = useRef<HTMLElement | null>(null);
   const gardenNotice = useGardenReturn();
   // Yearly is offered only once its PayPal plan exists, and then it is the default.
-  const [billing, setBilling] = useState<Billing>(GARDEN_ANNUAL_PLAN ? "yearly" : "monthly");
+  const [billing, setBilling] = useState<Billing>(ANY_YEARLY ? "yearly" : "monthly");
 
   useLayoutEffect(() => {
     const root = rootRef.current;
@@ -365,8 +394,8 @@ export default function Tiers() {
               {gardenNotice}
             </p>
           )}
-          {GARDEN_ANNUAL_PLAN && (
-            <div className="fh-billing" role="radiogroup" aria-label="Pay Garden monthly or yearly">
+          {ANY_YEARLY && (
+            <div className="fh-billing" role="radiogroup" aria-label="Pay monthly or yearly">
               {(["yearly", "monthly"] as const).map(b => (
                 <button
                   key={b}
@@ -382,49 +411,40 @@ export default function Tiers() {
             </div>
           )}
           <div className="fh-garden__plots">
-            {PLANS.map(({ key, name, price, line, benefits }) => {
-              const yearly = key === "garden" && billing === "yearly";
+            {PLANS.map(({ key, name, promise, benefits }) => {
+              const plot = key === "free" ? null : PLOTS[key];
+              const yearly = Boolean(plot && billing === "yearly" && plot.yearly);
               return (
               <GlowCard key={key} className="fh-plot">
                 <header>
                   <h3>{name}</h3>
                   <p className="fh-plot__price">
-                    {yearly ? `€${GARDEN_ANNUAL_PRICE_EUR}` : price}
-                    {key !== "free" && <span>{yearly ? " / year" : " / month"}</span>}
+                    {!plot ? "€0" : yearly ? `€${plot.yearlyEur}` : euros(plot.monthlyEur).replace(".00", "")}
+                    {plot && <span>{yearly ? " / year" : " / month"}</span>}
                   </p>
-                  {yearly && (
+                  {plot && yearly && (
                     <p className="fh-plot__per">
-                      {ANNUAL_PER_MONTH} a month, against {TWELVE_MONTHS} paid monthly
+                      {euros(plot.yearlyEur / 12)} a month, against {euros(plot.monthlyEur * 12)} paid monthly
                     </p>
                   )}
                 </header>
-                <p className="fh-plot__line">{line}</p>
-                <dl className="fh-plot__figures">
-                  <div>
-                    <dt>Messages a day</dt>
-                    <dd>{TIER_ACCESS[key].messagesPerDay}</dd>
-                  </div>
-                </dl>
-                <p className="fh-plot__line">
-                  {key === "free"
-                    ? "ORIEL's replies are read on screen."
-                    : "Every reply can also be heard in ORIEL's voice."}
-                </p>
+                <p className="fh-plot__line">{promise}</p>
                 <ul className="fh-plot__benefits">
                   {benefits.map(b => (
                     <li key={b}>{b}</li>
                   ))}
                 </ul>
-                {key !== "free" && <GardenAction plan={key} billing={billing} />}
+                {plot && <GardenAction plot={key as Plot} billing={billing} />}
               </GlowCard>
               );
             })}
           </div>
           <p className="fh-note">
-            {GARDEN_ANNUAL_PLAN
-              ? "Garden renews through PayPal, each month or each year as you chose, until you cancel; a year cancelled stays open until its end. "
-              : "Garden renews monthly through PayPal until you cancel. "}
-            No PayPal
+            {ANY_YEARLY
+              ? "Each plan renews through PayPal, each month or each year as you chose, until you cancel; a year cancelled stays open until its end. "
+              : "Each plan renews monthly through PayPal until you cancel. "}
+            Those who joined the Deep Garden are Keepers now, at the price they
+            joined at. No PayPal
             account needed: you can pay by card on the PayPal page. Where a bank
             refuses automatic payments, choose one month, paid once: it opens
             the same plot for thirty days and never renews on its own. When your
@@ -475,7 +495,7 @@ export default function Tiers() {
           <div className="fh-keepers__intro" data-reveal>
             <h2 id="fh-keepers-title" className="fh-h2">Recognition for those who give</h2>
             <p>
-              Those who give are not customers. They are keepers of the field,
+              Those who give are not customers. They hold the field with us,
               and their ring grows with everything they have given over time.
             </p>
             <p>

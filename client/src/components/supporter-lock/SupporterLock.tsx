@@ -39,7 +39,7 @@ export function SupporterLock({
           </TooltipTrigger>
           <TooltipContent side="bottom" className="supporter-lock__tip">
             This opens for those who help keep the field alive: the Garden,
-            the Oracle, or any gift. See how the field is held.
+            the Keeper, or any gift. See how the field is held.
           </TooltipContent>
         </Tooltip>
       </div>

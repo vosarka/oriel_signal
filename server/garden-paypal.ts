@@ -1,5 +1,5 @@
 import { ENV } from "./_core/env";
-import { GARDEN_ANNUAL_PLAN, GARDEN_PLANS, gardenSubscriptionPlanIds } from "../shared/supporter-access";
+import { GARDEN_ANNUAL_PLAN, GARDEN_PLANS, KEEPER_PLANS, gardenSubscriptionPlanIds } from "../shared/supporter-access";
 import { handlePayPalWebhook, type PayPalWebhookPayload } from "./paypal-webhook";
 
 /**
@@ -10,7 +10,15 @@ import { handlePayPalWebhook, type PayPalWebhookPayload } from "./paypal-webhook
 
 export type GardenPlan = keyof typeof GARDEN_PLANS;
 /** What a Seeker can subscribe to: a monthly plot, or Garden paid yearly. */
-export type SubscriptionPlan = GardenPlan | "garden_annual";
+/** What a Seeker can subscribe to now; the old Deep Garden plan takes no one new. */
+export type SubscriptionPlan = "garden" | "garden_annual" | "keeper" | "keeper_annual";
+
+const SUBSCRIPTION_PLAN_IDS: Record<SubscriptionPlan, () => string> = {
+  garden: () => GARDEN_PLANS.garden,
+  garden_annual: () => GARDEN_ANNUAL_PLAN,
+  keeper: () => KEEPER_PLANS.monthly,
+  keeper_annual: () => KEEPER_PLANS.yearly,
+};
 
 type Fetch = typeof fetch;
 
@@ -37,7 +45,7 @@ export async function startGardenSubscription(
   plan: SubscriptionPlan,
   fetchImpl: Fetch = fetch
 ): Promise<string> {
-  const planId = plan === "garden_annual" ? GARDEN_ANNUAL_PLAN : GARDEN_PLANS[plan];
+  const planId = SUBSCRIPTION_PLAN_IDS[plan]();
   if (!planId) throw new Error(`The ${plan} plan is not open yet`);
   const token = await accessToken(fetchImpl);
   const res = await fetchImpl(`${ENV.paypalApiBaseUrl}/v1/billing/subscriptions`, {

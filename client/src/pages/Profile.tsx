@@ -656,7 +656,7 @@ const fmtDay = (d: Date) =>
   d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 const fmtCount = (n: number) => (n === Infinity ? "Without limit" : String(n));
 const fmtEur = (n: number) => `€${Number.isInteger(n) ? n : n.toFixed(2)}`;
-const RING_NAMES: Record<string, string> = { seed: "Seed", keeper: "Keeper", steward: "Steward", pillar: "Pillar", keystone: "Keystone" };
+const RING_NAMES: Record<string, string> = { seed: "Seed", keeper: "Tender", steward: "Steward", pillar: "Pillar", keystone: "Keystone" };
 
 /** The Seeker's place in the field: their tier, what it opens, and what is next. */
 function StandingPanel({ standing: s }: { standing: SupporterStanding }) {

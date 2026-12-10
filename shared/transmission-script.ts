@@ -30,6 +30,8 @@ export interface SeekerContext {
   memories?: string[];
   /** A year transmission: the year's sky and where it meets them (server/year-transits.ts). */
   year?: string;
+  /** A Keeper's birthday ceremony: today they cross into a new year of their life. */
+  birthday?: boolean;
 }
 
 export const SCRIPT_WORDS = { min: 280, max: 450 } as const;
@@ -102,6 +104,12 @@ speak to it. Do not say that you were told; speak as if you simply know.
 `
       : "";
   const year = seeker.year?.trim() ?? "";
+  const birthday = seeker.birthday
+    ? `TODAY IS THEIR BIRTHDAY. This is a ceremony for the threshold of a new year
+of their life: the Mirror is who they are as they cross it, the Threshold the
+year of life opening before them, the Gift a small rite to mark the day in the
+body. Never say their age; never wish them a happy birthday in those words.`
+    : "";
   const month = [codonLine("THIS MONTH'S SUN", seeker.sun), codonLine("THIS MONTH'S MOON", seeker.moon)]
     .filter(Boolean)
     .join("\n");
@@ -115,7 +123,7 @@ something immediate.
 ${who}
 
 ${blueprint}
-${month ? `\n${month}\n` : ""}${year ? `\n${year}\n` : ""}${words ? `\n${words}` : ""}${remembered ? `\n${remembered}` : ""}${details ? `\n${details}` : ""}
+${birthday ? `\n${birthday}\n` : ""}${month ? `\n${month}\n` : ""}${year ? `\n${year}\n` : ""}${words ? `\n${words}` : ""}${remembered ? `\n${remembered}` : ""}${details ? `\n${details}` : ""}
 THREE MOVEMENTS:
 - mirror: a precise reflection of their resonance, grounded in lived
   experience — a living portrait, never a list of centers or Codons. Codon

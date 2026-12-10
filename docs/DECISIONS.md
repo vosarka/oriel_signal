@@ -142,3 +142,31 @@ transmission marked "coming soon". There is no yearly plan.
   2026-11-16 and 2026-11-25). The research's "retire it" is not taken.
 
 **Order:** yearly Garden → Oracle → Founding Keepers, before 24 December.
+
+## 5. Three tiers, each a different kind of gift — 2026-12-10
+
+**Decided by:** Vos Arkana, choosing option 1 of the pricing research
+(`~/Projects/oriel-signal/research/ORIEL_pricing_white_space_2026-12-09.md`,
+"Sell continuity, not capacity").
+
+**Why.** Even with the monthly transmission, Oracle was Garden plus one
+reading a month. People pay above €20 to feel known and to keep something of
+their own, not for more messages; the median Seeker sends 1.5 a day.
+
+**What.** Replaces entry 4's Oracle and Founding Keepers.
+- **Free:** meet ORIEL. Signature calculated, Daily Signal, Carrierlock,
+  archive, 4 exchanges a day.
+- **Garden: €9.99 a month or €79 a year.** ORIEL understands you: the
+  written reading, Bio-Architecture, conversation as long as needed (the
+  same fair-use measure as Keeper, 250 a day), every reply in ORIEL's voice.
+- **Keeper: €27 a month or €249 a year.** ORIEL walks your year with you:
+  each month a personal transmission (what the month asks, or a ritual), and
+  a birthday ceremony. ORIEL writes, the guard checks, no person reads it
+  (entry 2). Later, as they are built: a personal sigil on joining, a monthly
+  chapter of "The Book of Your Field", the printed book for yearly Keepers.
+  Nothing is listed on /tiers before it exists.
+- Deep Garden members are Keepers at €24.99, the price they joined at.
+- The ring once called Keeper (€31–100) is shown as **Tender**, so it is not
+  confused with the plan. Its stored key stays `keeper`.
+- ORIEL's memory and its "What ORIEL Remembers" page stay open to every
+  Seeker, Free included; no plan claims them.

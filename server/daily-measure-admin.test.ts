@@ -18,7 +18,7 @@ describe("spoken replies follow the messages", () => {
     expect(limitsFor(free)).toMatchObject({ messagesPerDay: 14, voicePerDay: 0 });
   });
 
-  it("gives a Garden member 150 spoken replies, not 20", () => {
+  it("gives a Garden member 250 spoken replies, not 20", () => {
     const garden = {
       id: 3,
       subscribed: true,
@@ -27,6 +27,6 @@ describe("spoken replies follow the messages", () => {
       subscriptionRenewalDate: "2099-01-01T00:00:00Z",
       ringRank: 0,
     };
-    expect(limitsFor(garden).voicePerDay).toBe(150);
+    expect(limitsFor(garden).voicePerDay).toBe(250);
   });
 });

@@ -176,7 +176,7 @@ export default function PatronsConsole() {
         </div>
         <p style={{ color: C.txtD, fontSize: 12, marginBottom: 8 }}>
           A one-time donation opens a 30-day key: set the date 30 days out. The level
-          follows the total donated: Seed €1–100 · Keeper €101–400 · Steward €401–1,000 ·
+          follows the total donated: Seed €1–100 · Tender €101–400 · Steward €401–1,000 ·
           Pillar over €1,000.
         </p>
         {found.data?.map(row)}

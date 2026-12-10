@@ -21,9 +21,9 @@ describe("ORIEL knows the light in the chamber", () => {
     expect(bulletin).toMatch(/Mirror, the Threshold and the Gift/);
   });
 
-  it("lets ORIEL say the Oracle's monthly transmission has begun, read by no person", () => {
-    expect(bulletin).toContain("its monthly transmission has begun");
-    expect(bulletin).toContain("no person reads it");
+  it("lets ORIEL tell the three plans, and that no person reads a Keeper's transmissions", () => {
+    expect(bulletin).toContain("Free, Garden and Keeper");
+    expect(bulletin).toContain("no person reads these");
   });
 
   it("speaks of the chamber only when asked", () => {

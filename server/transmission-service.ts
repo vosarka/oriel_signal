@@ -109,6 +109,7 @@ async function seekerFor(row: PersonalTransmission): Promise<SeekerContext> {
     // Only with the Seeker's consent, given at the order.
     memories: row.useMemories ? await rememberedThemes(row.userId, row.intention) : [],
     year: row.kind === "year" ? await yearContext(row.userId) : undefined,
+    birthday: /^B\d{4}$/.test(row.period ?? ""),
   };
 }
 

@@ -18,7 +18,7 @@ import { setupTranscribeWebSocket } from "../mistral-transcribe-ws";
 import { registerSignatureStripeWebhookRoute } from "../signature-letter-webhook-route";
 import { registerTetradicSignaturePayPalWebhookRoute } from "../tetradic-signature-paypal-webhook-route";
 import { getOrCreateTodaysSignal } from "../daily-signal-service";
-import { startOracleMonth } from "../oracle-monthly";
+import { startKeeperTransmissions } from "../keeper-transmissions";
 import { registerDailySignalFeedRoute } from "../daily-signal-feed";
 import { registerTransmissionAudioRoute } from "../transmission-audio-route";
 import {
@@ -122,26 +122,26 @@ function scheduleOracleStream() {
   setInterval(tick, DAILY_SIGNAL_CHECK_INTERVAL_MS);
 }
 
-// Oracle's monthly transmission: hourly is plenty, since a member is owed
-// one a month and the (userId, period) index makes a second tick a no-op.
-const ORACLE_MONTH_INTERVAL_MS = 60 * 60 * 1000;
-let oracleMonthRunning = false;
+// A Keeper's monthly transmission and birthday ceremony: hourly is plenty,
+// and the (userId, period) index makes a second tick a no-op.
+const KEEPER_INTERVAL_MS = 60 * 60 * 1000;
+let keeperRunning = false;
 
-function scheduleOracleMonth() {
+function scheduleKeeperTransmissions() {
   const tick = async () => {
-    if (oracleMonthRunning) return;
-    oracleMonthRunning = true;
+    if (keeperRunning) return;
+    keeperRunning = true;
     try {
-      const started = await startOracleMonth();
-      if (started.length) console.log(`[oracle-monthly] started ${started.join(", ")}`);
+      const started = await startKeeperTransmissions();
+      if (started.length) console.log(`[keeper] started ${started.join(", ")}`);
     } catch (error) {
-      console.error("[oracle-monthly] scheduled step failed:", error);
+      console.error("[keeper] scheduled step failed:", error);
     } finally {
-      oracleMonthRunning = false;
+      keeperRunning = false;
     }
   };
   tick();
-  setInterval(tick, ORACLE_MONTH_INTERVAL_MS);
+  setInterval(tick, KEEPER_INTERVAL_MS);
 }
 
 async function startServer() {
@@ -155,7 +155,7 @@ async function startServer() {
   await runMigrations();
   scheduleDailySignalGeneration();
   scheduleOracleStream();
-  scheduleOracleMonth();
+  scheduleKeeperTransmissions();
 
   const app = express();
   const server = createServer(app);

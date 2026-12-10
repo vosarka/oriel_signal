@@ -15,7 +15,8 @@ export type RingTier = "seed" | "keeper" | "steward" | "pillar" | "keystone";
  */
 export const RING_LADDER = [
   { tier: "seed", rank: 1, above: 0, label: "Seed", bonus: 5 },
-  { tier: "keeper", rank: 2, above: 30, label: "Keeper", bonus: 10 },
+  // Shown as "Tender" since 2026-12-10, when Keeper became the name of a plan.
+  { tier: "keeper", rank: 2, above: 30, label: "Tender", bonus: 10 },
   { tier: "steward", rank: 3, above: 100, label: "Steward", bonus: 20 },
   { tier: "pillar", rank: 4, above: 250, label: "Pillar", bonus: 35 },
   { tier: "keystone", rank: 5, above: 500, label: "Keystone", bonus: 50 },

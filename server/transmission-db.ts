@@ -1,7 +1,7 @@
 /** Every query on personal_transmissions, so the service stays testable. */
-import { and, asc, desc, eq, getTableColumns, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { getDb } from "./db";
-import { GARDEN_PLANS } from "../shared/supporter-access";
+import { keeperPlanIds } from "../shared/supporter-access";
 import {
   personalTransmissions,
   users,
@@ -171,8 +171,8 @@ export async function listDeliveredEchoes(): Promise<PersonalTransmission[]> {
     .orderBy(desc(personalTransmissions.deliveredAt));
 }
 
-/** Seekers on the Oracle plan (stored as Deep Garden), open or not: the caller checks. */
-export async function listOracleCandidates() {
+/** Seekers on a Keeper plan (the old Deep Garden or a new one), open or not: the caller checks. */
+export async function listKeeperCandidates() {
   const db = await requireDb();
   return db
     .select({
@@ -184,5 +184,5 @@ export async function listOracleCandidates() {
       subscriptionRenewalDate: users.subscriptionRenewalDate,
     })
     .from(users)
-    .where(eq(users.paypalPlanId, GARDEN_PLANS.deep_garden));
+    .where(inArray(users.paypalPlanId, keeperPlanIds()));
 }

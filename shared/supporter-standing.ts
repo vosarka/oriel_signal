@@ -9,6 +9,7 @@ import {
   dailyMeasure,
   freeBook,
   GARDEN_PLANS,
+  isKeeperPlan,
   ringBonus,
   ringOf,
   supporterKind,
@@ -59,7 +60,7 @@ export interface SupporterStanding {
 export function openPlan(user: SupporterFields, now: Date = new Date()): "garden" | "deep_garden" | null {
   const kind = supporterKind(user, now);
   if (kind === null) return null;
-  if (user.paypalPlanId === GARDEN_PLANS.deep_garden) return "deep_garden";
+  if (isKeeperPlan(user.paypalPlanId)) return "deep_garden";
   if (kind === "garden" || user.paypalPlanId === GARDEN_PLANS.garden) return "garden";
   return null;
 }

@@ -35,7 +35,7 @@ export async function buyGardenMonth(user: Seeker, plan: GardenMonthPlan): Promi
   const orderKey = `${user.id}-${plan}-${Date.now().toString(36)}`;
   const { paypalOrderId, approveUrl } = await createPaypalOrder({
     customId: customId(orderKey),
-    description: plan === "deep_garden" ? "ORIEL Signal — one month of Oracle" : "ORIEL Signal — one month of Garden",
+    description: plan === "deep_garden" ? "ORIEL Signal — one month of Keeper" : "ORIEL Signal — one month of Garden",
     priceEur,
     requestId: `garden-month-create-${orderKey}`,
     // Our own key rides back in the address, whatever PayPal adds to it.

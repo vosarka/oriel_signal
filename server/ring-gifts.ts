@@ -6,7 +6,7 @@
 import { randomBytes } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import { ENV } from "./_core/env";
-import { GARDEN_PLANS, supporterKind, type SupporterFields } from "../shared/supporter-access";
+import { isKeeperPlan, supporterKind, type SupporterFields } from "../shared/supporter-access";
 import {
   claimGiftRow,
   clearGiftRedeemed,
@@ -82,7 +82,7 @@ export async function redeemGift(
   try {
     if (kind === "garden_month") {
       // A bought Deep Garden month still open stays deep; the gift adds to it.
-      const deepOpen = supporterKind(user) !== null && user.paypalPlanId === GARDEN_PLANS.deep_garden;
+      const deepOpen = supporterKind(user) !== null && isKeeperPlan(user.paypalPlanId);
       const plan = deepOpen ? "deep_garden" : "garden";
       await grantGardenMonth(user.id, plan, monthUntil(user));
       return { kind };

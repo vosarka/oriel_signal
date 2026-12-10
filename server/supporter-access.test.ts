@@ -70,8 +70,8 @@ describe("patron levels and limits", () => {
 
   it("gives a Keystone donor the Garden base, its bonus, and the book", () => {
     const keystone = { ...base, donated: 6000 };
-    expect(dailyMeasure(keystone, now).messagesPerDay).toBe(200);
-    expect(dailyMeasure(keystone, now).voicePerDay).toBe(200);
+    expect(dailyMeasure(keystone, now).messagesPerDay).toBe(300);
+    expect(dailyMeasure(keystone, now).voicePerDay).toBe(300);
     expect(freeBook(keystone)).toBe(true);
   });
 
@@ -118,5 +118,16 @@ describe("supporter features (profile reading, Bio-Architecture)", () => {
     expect(isSupporter({ ...base, subscribed: false, role: "admin" }, now)).toBe(true);
     expect(isSupporter(base, now)).toBe(true); // a patron, Seed
     expect(isSupporter({ ...base, paypalSubscriptionId: "I-X", subscriptionStatus: "active" }, now)).toBe(true);
+  });
+});
+
+describe("the Keeper", () => {
+  it("counts the old Deep Garden plan as a Keeper, and a Garden as not", async () => {
+    const { isKeeperPlan, GARDEN_PLANS, monthsPaidFor, GARDEN_ANNUAL_PLAN } = await import("../shared/supporter-access");
+    expect(isKeeperPlan(GARDEN_PLANS.deep_garden)).toBe(true);
+    expect(isKeeperPlan(GARDEN_PLANS.garden)).toBe(false);
+    expect(isKeeperPlan("")).toBe(false);
+    expect(monthsPaidFor(GARDEN_ANNUAL_PLAN)).toBe(12);
+    expect(monthsPaidFor(GARDEN_PLANS.deep_garden)).toBe(1);
   });
 });

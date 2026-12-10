@@ -43,7 +43,7 @@ describe("the measure: the plan's base, and the ring's bonus on top", () => {
   });
 
   it("adds the ring to a Garden", () => {
-    expect(dailyMeasure({ ...garden, ringRank: 3 }, now)).toMatchObject({ messagesPerDay: 170, voicePerDay: 170 });
+    expect(dailyMeasure({ ...garden, ringRank: 3 }, now)).toMatchObject({ messagesPerDay: 270, voicePerDay: 270 });
   });
 
   it("adds the ring to a Deep Garden, which keeps its hourly room", () => {
@@ -51,7 +51,7 @@ describe("the measure: the plan's base, and the ring's bonus on top", () => {
   });
 
   it("opens a Garden base for a donation's key, plus the ring of its total", () => {
-    expect(dailyMeasure({ ...patron, donated: 120 }, now).messagesPerDay).toBe(170);
+    expect(dailyMeasure({ ...patron, donated: 120 }, now).messagesPerDay).toBe(270);
   });
 
   it("drops a lapsed Garden to the free base, keeping the ring's bonus", () => {
@@ -112,9 +112,9 @@ describe("which plan is open, and what to call it", () => {
     expect(holdsPlan(deepMonth, "deep_garden", now)).toBe(true);
   });
 
-  it("calls a donor's key a Supporter and a bought Deep month Oracle, in /admin as on the profile", () => {
+  it("calls a donor's key a Supporter and a bought Deep month Keeper, in /admin as on the profile", () => {
     expect(supporterLabel(donorKey, now)).toBe("Supporter");
-    expect(supporterLabel(deepMonth, now)).toBe("Oracle");
+    expect(supporterLabel(deepMonth, now)).toBe("Keeper");
     expect(supporterLabel({ ...donorKey, subscribed: false }, now)).toBe("Free");
   });
 });

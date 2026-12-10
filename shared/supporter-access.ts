@@ -32,10 +32,15 @@ export interface TierAccess {
   messagesPerHour: number;
 }
 
+/**
+ * Garden and Keeper share one generous measure: the tiers differ by what they
+ * give, not by messages (Vos, 2026-12-10, DECISIONS entry 5). Inside the code
+ * the Keeper is still `deep_garden`, the plot it grew from.
+ */
 export const TIER_ACCESS: Record<PlanTier, TierAccess> = {
   free: { label: "Free", messagesPerDay: 4, messagesPerHour: 30 },
-  garden: { label: "Garden", messagesPerDay: 150, messagesPerHour: 30 },
-  deep_garden: { label: "Oracle", messagesPerDay: 250, messagesPerHour: 120 },
+  garden: { label: "Garden", messagesPerDay: 250, messagesPerHour: 120 },
+  deep_garden: { label: "Keeper", messagesPerDay: 250, messagesPerHour: 120 },
 };
 
 /** Ring from a total, in euros. An active patron with no total is a Seed. */
@@ -43,7 +48,11 @@ export function patronLevel(total: number): RingTier {
   return ringTierForRank(ringRankForTotal(total)) ?? "seed";
 }
 
-/** The two PayPal plans of the Garden (Vos, 2026-10-01). Public ids. */
+/**
+ * The two PayPal plans of the Garden (Vos, 2026-10-01). Public ids. The
+ * `deep_garden` plan (€24.99) is the old Deep Garden: its members are Keepers
+ * now and keep that price; no one new subscribes to it.
+ */
 export const GARDEN_PLANS = {
   garden: "P-63293204JC268713WNK7KN4Q",
   deep_garden: "P-6SY7118000596284YNK7HTLI",
@@ -57,14 +66,36 @@ export const GARDEN_PLANS = {
 export const GARDEN_ANNUAL_PLAN: string = "P-5HE61210PH7967826NML373A";
 export const GARDEN_ANNUAL_PRICE_EUR = 79;
 
-/** Every PayPal subscription plan the Garden sells, for checking one PayPal returns. */
-export function gardenSubscriptionPlanIds(): string[] {
-  return [GARDEN_PLANS.garden, GARDEN_PLANS.deep_garden, GARDEN_ANNUAL_PLAN].filter(Boolean);
+/**
+ * The Keeper (Vos, 2026-12-10): €27 a month or €249 a year. Public PayPal
+ * ids, filled in once Vos creates the plans. Left empty, /tiers shows the
+ * Keeper as "Opening soon" and subscribing to it is refused.
+ */
+export const KEEPER_PLANS: { monthly: string; yearly: string } = {
+  monthly: "",
+  yearly: "",
+};
+export const KEEPER_PRICE_EUR = { monthly: 27, yearly: 249 } as const;
+
+/** Every plan that makes a Keeper: the old Deep Garden and the two new ones. */
+export function keeperPlanIds(): string[] {
+  return [GARDEN_PLANS.deep_garden, KEEPER_PLANS.monthly, KEEPER_PLANS.yearly].filter(Boolean);
 }
 
-/** Months one payment of a plan pays for: twelve for the yearly Garden, one otherwise. */
+export function isKeeperPlan(planId: string | null | undefined): boolean {
+  return Boolean(planId) && keeperPlanIds().includes(planId!);
+}
+
+/** Every PayPal subscription plan the Garden sells, for checking one PayPal returns. */
+export function gardenSubscriptionPlanIds(): string[] {
+  return [GARDEN_PLANS.garden, GARDEN_ANNUAL_PLAN, ...keeperPlanIds()].filter(Boolean);
+}
+
+const YEARLY_PLANS = () => [GARDEN_ANNUAL_PLAN, KEEPER_PLANS.yearly].filter(Boolean);
+
+/** Months one payment of a plan pays for: twelve for a yearly plan, one otherwise. */
 export function monthsPaidFor(planId: string | null | undefined): number {
-  return GARDEN_ANNUAL_PLAN && planId === GARDEN_ANNUAL_PLAN ? 12 : 1;
+  return planId && YEARLY_PLANS().includes(planId) ? 12 : 1;
 }
 
 export interface SupporterFields {
@@ -118,7 +149,7 @@ export function isSupporter(
  */
 export function accessTier(user: SupporterFields, now: Date = new Date()): AccessTier {
   if (supporterKind(user, now) === null) return "free";
-  return user.paypalPlanId === GARDEN_PLANS.deep_garden ? "deep_garden" : "garden";
+  return isKeeperPlan(user.paypalPlanId) ? "deep_garden" : "garden";
 }
 
 /** Messages a day the ring adds, 0 without one. */

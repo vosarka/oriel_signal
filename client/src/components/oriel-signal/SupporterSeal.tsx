@@ -10,7 +10,7 @@ interface Props {
   size?: number;
   /** Hold still: the chat's Calm visuals, or simply a quiet place. */
   still?: boolean;
-  /** Spoken name of the seal, e.g. "Keeper · Garden". Omit where text already names it. */
+  /** Spoken name of the seal, e.g. "Tender · Garden". Omit where text already names it. */
   label?: string;
   children?: ReactNode;
   className?: string;
@@ -24,7 +24,7 @@ const LEAVES = Array.from({ length: 6 }, (_, i) => (i * 360) / 6);
  * Two marks laid one over the other (Vos, 2026-10-25).
  *
  * The gold outer band is the ring, earned by everything given and never
- * lost; each ring adds to the one before: Seed a line, Keeper a second,
+ * lost; each ring adds to the one before: Seed a line, Tender a second,
  * Steward fine rays, Pillar four pillars, Keystone the stone at the crown,
  * a halo and a passing light.
  *
