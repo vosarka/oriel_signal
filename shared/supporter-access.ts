@@ -72,8 +72,9 @@ export const GARDEN_ANNUAL_PRICE_EUR = 79;
  * Keeper as "Opening soon" and subscribing to it is refused.
  */
 export const KEEPER_PLANS: { monthly: string; yearly: string } = {
-  monthly: "",
-  yearly: "",
+  // PayPal product "Keeper", plans created by Vos on 2026-12-10.
+  monthly: "P-9N297343JV3838306NMNKKDA",
+  yearly: "P-8L693013A78218107NMNKLBQ",
 };
 export const KEEPER_PRICE_EUR = { monthly: 27, yearly: 249 } as const;
 

@@ -129,5 +129,10 @@ describe("the Keeper", () => {
     expect(isKeeperPlan("")).toBe(false);
     expect(monthsPaidFor(GARDEN_ANNUAL_PLAN)).toBe(12);
     expect(monthsPaidFor(GARDEN_PLANS.deep_garden)).toBe(1);
+    const { KEEPER_PLANS } = await import("../shared/supporter-access");
+    expect(isKeeperPlan(KEEPER_PLANS.monthly)).toBe(true);
+    expect(isKeeperPlan(KEEPER_PLANS.yearly)).toBe(true);
+    expect(monthsPaidFor(KEEPER_PLANS.yearly)).toBe(12);
+    expect(monthsPaidFor(KEEPER_PLANS.monthly)).toBe(1);
   });
 });

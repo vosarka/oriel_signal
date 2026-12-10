@@ -71,9 +71,12 @@ describe("the Garden's PayPal subscriptions", () => {
 });
 
 describe("the Keeper's PayPal plans", () => {
-  it("refuses to subscribe to a Keeper plan PayPal does not have yet", async () => {
+  it("subscribes a Keeper monthly or yearly to its own PayPal plan", async () => {
     const { KEEPER_PLANS } = await import("../shared/supporter-access");
-    if (KEEPER_PLANS.monthly) return;
-    await expect(startGardenSubscription(12, "keeper", (() => {}) as never)).rejects.toThrow("not open yet");
+    for (const [plan, planId] of [["keeper", KEEPER_PLANS.monthly], ["keeper_annual", KEEPER_PLANS.yearly]] as const) {
+      const fetch = paypal({ links: [{ rel: "approve", href: "https://paypal.test/approve" }] });
+      await startGardenSubscription(12, plan, fetch as never);
+      expect(JSON.parse(String(fetch.mock.calls[1][1]?.body))).toMatchObject({ plan_id: planId });
+    }
   });
 });
