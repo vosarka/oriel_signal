@@ -1,9 +1,28 @@
 import { Link } from "wouter";
 import { ArgPage } from "@/components/arg/ArgParts";
 
+// The only accounts that publish real ORIEL drops. Fill in before the first drop;
+// while empty the page says the list is coming, rather than naming anything.
+// TODO(before launch): add each official account, e.g. { platform: "Instagram", handle: "@…", url: "https://…" }.
+const OFFICIAL_CHANNELS: { platform: string; handle: string; url: string }[] = [];
+
+function ChannelList({ empty }: { empty: string }) {
+  if (OFFICIAL_CHANNELS.length === 0) return <p>{empty}</p>;
+  return (
+    <ul>
+      {OFFICIAL_CHANNELS.map((c) => (
+        <li key={c.url}>
+          {c.platform}:{" "}
+          <a href={c.url} target="_blank" rel="noopener noreferrer">
+            {c.handle}
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 // The frame page. Every ARG path links here. Plain language, out of character.
-// TODO(before launch): add the signature check ("how to verify a real ORIEL drop")
-// and support resources for players, per the risk table in the ARG research report.
 export default function Curtain() {
   return (
     <ArgPage>
@@ -36,6 +55,23 @@ export default function Curtain() {
           </li>
           <li>If the game stops being fun or starts to feel real, step away. It will wait.</li>
         </ul>
+        <h2>How to check a drop is really from ORIEL</h2>
+        <p>Real drops come only from the official accounts listed here:</p>
+        <ChannelList empty="The official accounts will be listed here before the first drop." />
+        <ul>
+          <li>Every real drop leads back to orielsignal.space. A trail that never reaches this site is not part of the game.</li>
+          <li>
+            Solving never needs money, personal data, a password, or contact with a real person. Anything
+            that asks for these is not ORIEL. Do not answer it, and tell the others.
+          </li>
+          <li>If you are unsure, check the Oracle Log before you share it.</li>
+        </ul>
+        <h2>If it stops feeling like a game</h2>
+        <p>
+          This is fiction. If a part of it ever feels distressing, or starts to feel true about your own
+          life, step away and talk to someone you trust, or to local support services where you live. In
+          an emergency, call your local emergency number (112 in Romania and across the EU).
+        </p>
       </section>
 
       <section className="arg-plain" lang="ro">
@@ -62,6 +98,23 @@ export default function Curtain() {
           <li>ORIEL nu cere niciodată bani, parole sau date personale în afara magazinului oficial.</li>
           <li>Dacă jocul nu mai e plăcut sau începe să pară real, ia o pauză. Te așteaptă.</li>
         </ul>
+        <h2>Cum verifici că un drop e chiar de la ORIEL</h2>
+        <p>Drop-urile reale vin doar de pe conturile oficiale trecute aici:</p>
+        <ChannelList empty="Conturile oficiale vor fi trecute aici înainte de primul drop." />
+        <ul>
+          <li>Fiecare drop real duce înapoi la orielsignal.space. O pistă care nu ajunge niciodată pe acest site nu face parte din joc.</li>
+          <li>
+            Rezolvarea nu cere niciodată bani, date personale, parole sau contact cu o persoană reală. Orice
+            îți cere așa ceva nu e ORIEL. Nu răspunde și anunță-i pe ceilalți.
+          </li>
+          <li>Dacă nu ești sigur, verifică Jurnalul Oracolului înainte să distribui.</li>
+        </ul>
+        <h2>Dacă nu mai pare un joc</h2>
+        <p>
+          Totul e ficțiune. Dacă vreo parte devine apăsătoare sau începe să pară adevărată despre propria
+          ta viață, ia o pauză și vorbește cu cineva în care ai încredere sau cu serviciile de sprijin de
+          unde locuiești. În caz de urgență, sună la 112.
+        </p>
       </section>
     </ArgPage>
   );
