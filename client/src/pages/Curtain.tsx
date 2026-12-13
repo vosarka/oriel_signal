@@ -3,8 +3,10 @@ import { ArgPage } from "@/components/arg/ArgParts";
 
 // The only accounts that publish real ORIEL drops. Fill in before the first drop;
 // while empty the page says the list is coming, rather than naming anything.
-// TODO(before launch): add each official account, e.g. { platform: "Instagram", handle: "@…", url: "https://…" }.
-const OFFICIAL_CHANNELS: { platform: string; handle: string; url: string }[] = [];
+// TODO(before launch): add the Discord invite and any other account that drops clues.
+const OFFICIAL_CHANNELS: { platform: string; handle: string; url: string }[] = [
+  { platform: "TikTok", handle: "@vosarkana", url: "https://www.tiktok.com/@vosarkana" },
+];
 
 function ChannelList({ empty }: { empty: string }) {
   if (OFFICIAL_CHANNELS.length === 0) return <p>{empty}</p>;
