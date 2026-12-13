@@ -1,11 +1,18 @@
 import { Link } from "wouter";
 import { ArgPage } from "@/components/arg/ArgParts";
 
-// The only accounts that publish real ORIEL drops. Fill in before the first drop;
-// while empty the page says the list is coming, rather than naming anything.
-// TODO(before launch): add the Discord invite and any other account that drops clues.
-const OFFICIAL_CHANNELS: { platform: string; handle: string; url: string }[] = [
+// The only accounts that publish real ORIEL drops (decided by Vos, 11–13 Dec 2026).
+// An entry without `url` shows its note instead of a link.
+// TODO(before launch): add the Discord invite (permanent discord.gg link) and the
+// exact YouTube and SoundCloud URLs, then drop their notes.
+type OfficialChannel = { platform: string; handle: string; url?: string; note?: string };
+
+const OFFICIAL_CHANNELS: OfficialChannel[] = [
+  { platform: "Instagram", handle: "@vos.arkana", url: "https://www.instagram.com/vos.arkana/" },
   { platform: "TikTok", handle: "@vosarkana", url: "https://www.tiktok.com/@vosarkana" },
+  { platform: "YouTube", handle: "Vos Arkana", note: "channel" },
+  { platform: "SoundCloud", handle: "Sonus Arkana", note: "profile" },
+  { platform: "Discord", handle: "O.R.I.E.L. Signal", note: "invite link in the drops" },
 ];
 
 function ChannelList({ empty }: { empty: string }) {
@@ -13,11 +20,18 @@ function ChannelList({ empty }: { empty: string }) {
   return (
     <ul>
       {OFFICIAL_CHANNELS.map((c) => (
-        <li key={c.url}>
+        <li key={`${c.platform}-${c.handle}`}>
           {c.platform}:{" "}
-          <a href={c.url} target="_blank" rel="noopener noreferrer">
-            {c.handle}
-          </a>
+          {c.url ? (
+            <a href={c.url} target="_blank" rel="noopener noreferrer">
+              {c.handle}
+            </a>
+          ) : (
+            <>
+              {c.handle}
+              {c.note ? ` (${c.note})` : ""}
+            </>
+          )}
         </li>
       ))}
     </ul>
