@@ -2,10 +2,21 @@ import { useState, type FormEvent } from "react";
 import { useParams } from "wouter";
 import { ArgPage, CurtainNote } from "@/components/arg/ArgParts";
 import { unsealNode, type UnsealedNode } from "@shared/arg/answer";
-import { findArgNode } from "@shared/arg/nodes";
+import { findArgNode, streamLabel } from "@shared/arg/nodes";
 
+/** /tx/:slug */
 export default function ArgTransmission() {
   const { slug = "" } = useParams<{ slug: string }>();
+  return <TransmissionView key={slug} slug={slug} />;
+}
+
+/** /sx/001 → node "sx-001": the public address of the ΣX game stream. */
+export function SxTransmission() {
+  const { id = "" } = useParams<{ id: string }>();
+  return <TransmissionView key={id} slug={`sx-${id}`} />;
+}
+
+function TransmissionView({ slug }: { slug: string }) {
   const node = findArgNode(slug);
   const [answer, setAnswer] = useState("");
   const [busy, setBusy] = useState(false);
@@ -40,7 +51,7 @@ export default function ArgTransmission() {
   return (
     <ArgPage>
       <p className="arg-kicker">
-        // register {node.register}
+        // {streamLabel(node.slug) ? `${streamLabel(node.slug)} · ` : ""}register {node.register}
         {node.solved ? " · resolved by the field" : ""}
       </p>
       <h1>{node.title}</h1>

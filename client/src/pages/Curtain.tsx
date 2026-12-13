@@ -56,6 +56,10 @@ export default function Curtain() {
           places. It makes no predictions about the real world. If a theory starts pointing at the
           real world, it is wrong by definition.
         </p>
+        <p>
+          Game transmissions carry the ΣX mark (ΣX-001, ΣX-002 …). ΣX is the signal-game stream, separate
+          from the TX archive of 80 transmissions and from the ΩX and LX streams.
+        </p>
         <p>Solving is always free. No clue, answer or ending requires payment.</p>
         <h2>Community rules</h2>
         <ul>
@@ -100,6 +104,10 @@ export default function Curtain() {
           Nimic din acest joc nu se referă la evenimente reale, oameni reali, organizații reale
           sau locuri reale. Jocul nu face nicio predicție despre lumea reală. Dacă o teorie începe
           să arate spre lumea reală, este greșită prin definiție.
+        </p>
+        <p>
+          Transmisiile jocului poartă semnul ΣX (ΣX-001, ΣX-002 …). ΣX e fluxul jocului de semnal, separat de
+          arhiva TX de 80 de transmisii și de fluxurile ΩX și LX.
         </p>
         <p>Rezolvarea este mereu gratuită. Niciun indiciu, răspuns sau final nu cere plată.</p>
         <h2>Regulile comunității</h2>

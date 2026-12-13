@@ -3,6 +3,10 @@ import type { SealedPayload } from "./answer";
 /**
  * Every ARG transmission node, served at /tx/<slug>.
  *
+ * Game transmissions are their own stream, ΣX (next to TX, ΩX and LX), so they
+ * never collide with the 80-transmission TX archive. Their slugs are ASCII
+ * "sx-001", "sx-002" … and their public page is /sx/001 (also /tx/sx-001).
+ *
  * To add one: run `pnpm tsx scripts/arg-seal.ts` (see its header) and paste the
  * printed entry below. Body and next clue are sealed with the answer; the
  * plaintext answer and body never go in this file.
@@ -56,4 +60,10 @@ export const ARG_NODES: ArgNode[] = [
 
 export function findArgNode(slug: string): ArgNode | undefined {
   return ARG_NODES.find((n) => n.slug === slug);
+}
+
+/** "sx-001" → "ΣX-001"; any other slug has no stream label. */
+export function streamLabel(slug: string): string | null {
+  const m = /^sx-(\d{3})$/.exec(slug);
+  return m ? `ΣX-${m[1]}` : null;
 }

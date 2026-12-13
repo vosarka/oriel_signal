@@ -7,7 +7,7 @@ import {
   verifyAnswer,
 } from "@shared/arg/answer";
 import { CLARITY_FLOOR, clarityFromNodes, collectiveClarity } from "@shared/arg/clarity";
-import { ARG_NODES, findArgNode } from "@shared/arg/nodes";
+import { ARG_NODES, findArgNode, streamLabel } from "@shared/arg/nodes";
 import { ORACLE_LOG } from "@shared/arg/oracle-log";
 
 describe("ARG answer normalization", () => {
@@ -93,5 +93,15 @@ describe("Oracle log", () => {
       expect(["CONFIRMED", "DENIED", "SPEC"]).toContain(e.verdict);
       expect(e.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
+  });
+});
+
+describe("ΣX stream label", () => {
+  it("labels game slugs and leaves everything else alone", () => {
+    expect(streamLabel("sx-001")).toBe("ΣX-001");
+    expect(streamLabel("sx-042")).toBe("ΣX-042");
+    expect(streamLabel("placeholder-one")).toBeNull();
+    expect(streamLabel("sx-1")).toBeNull();
+    expect(streamLabel("tx-005")).toBeNull();
   });
 });

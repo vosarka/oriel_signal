@@ -48,7 +48,7 @@ import OracleDetail from "./pages/OracleDetail";
 import NatalProfile from "./pages/NatalProfile";
 import SignalCheck from "./pages/SignalCheck";
 import SignalGrounding from "./pages/SignalGrounding";
-import ArgTransmission from "./pages/ArgTransmission";
+import ArgTransmission, { SxTransmission } from "./pages/ArgTransmission";
 import SignalLog from "./pages/SignalLog";
 import Curtain from "./pages/Curtain";
 
@@ -96,6 +96,7 @@ function Router() {
       <Route path={"/signal/grounding"} component={SignalGrounding} />
       <Route path={"/signal/log"} component={SignalLog} />
       <Route path={"/tx/:slug"} component={ArgTransmission} />
+      <Route path={"/sx/:id"} component={SxTransmission} />
       <Route path={"/curtain"} component={Curtain} />
       <Route
         path={"/current-resonance"}

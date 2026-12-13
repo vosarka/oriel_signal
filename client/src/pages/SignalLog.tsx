@@ -12,6 +12,9 @@ export default function SignalLog() {
           What the field has claimed, and what the Oracle has answered. Anything not
           written here as CONFIRMED is not confirmed.
         </p>
+        <p>
+          This log covers the ΣX stream, the signal game. It is separate from the TX archive.
+        </p>
       </div>
 
       <CollectiveClarityMeter />
