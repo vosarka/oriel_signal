@@ -21,6 +21,7 @@ export default function Footer() {
           aria-label="Footer navigation"
         >
           <a href="/">Ψ</a>
+          <a href="/vossari-archive">Vossari Archive</a>
           <a href="/knowledge">ARCHIVA</a>
           <a href="/bio-architecture">BIO-ARCHITECTURE</a>
           <a href="/protocol">PROTOCOL</a>

@@ -187,7 +187,10 @@ const readingInput = z
   })
   .optional();
 
+import { vossariRouter } from "./vossari-router";
+
 export const appRouter = router({
+  vossari: vossariRouter,
   system: systemRouter,
   rgp: rgpRouter,
 

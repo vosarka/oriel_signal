@@ -12,6 +12,7 @@ import Home from "./pages/Home";
 import FounderLetter from "./pages/FounderLetter";
 import FinalOrielTransmission from "./pages/FinalOrielTransmission";
 import Profile from "./pages/Profile";
+import VossariArchive from "./pages/VossariArchive";
 import Archive from "./pages/Archive";
 import TransmissionDetail from "./pages/TransmissionDetail";
 import Artifacts from "./pages/Artifacts";
@@ -164,6 +165,8 @@ function Router() {
       <Route path={"/bio-architecture"} component={BioArchitecture} />
       <Route path={"/codex"} component={Codex} />
       <Route path={"/codex/:id"} component={CodonDetail} />
+      <Route path="/vossari-archive" component={VossariArchive} />
+      <Route path="/vossari-archive/:slug" component={VossariArchive} />
       <Route path={"/cosmichronica"} component={Cosmichronica} />
       <Route
         path={"/signature-order/:orderId"}

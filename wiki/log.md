@@ -2324,3 +2324,7 @@ Vos asked ORIEL how a transmission can hold details only the Seeker and ORIEL kn
 - The webhook reads the plan: a yearly Garden renews in 12 months, and one cancelled stays open 12 months from its last payment, not 1 (`monthsPaidFor`). A return from PayPal accepts the yearly plan (`gardenSubscriptionPlanIds`).
 - Product image for PayPal: client/public/garden-yearly.png (made with fal, gold on void).
 - Tests: server/garden-annual.test.ts, server/garden-paypal.test.ts.
+
+## [2026-12-21] feature | Vossari Archive digital editions
+- Added a separate book catalogue, public samples, personal downloads and gated PayPal checkout. The immersive Cosmichronica and transmission archive routes remain intact.
+- Private editions and conditional account records use a separate bucket. Checkout and membership benefits are off by default. See docs/vossari-archive.md for staging requirements. No production migration or deployment.
