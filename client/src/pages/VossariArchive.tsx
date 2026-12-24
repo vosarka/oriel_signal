@@ -12,14 +12,14 @@ const editions = {
   cosmichronica: {
     title: "Cosmichronica",
     label: "I   /   The Architecture of Becoming",
-    formats: "PDF + EPUB",
+    formats: "454 pages · PDF",
     lead: "How did a universe of hydrogen come to look back at itself through your eyes?",
     body: "Across eighteen chapters, follow the first patterns of matter into stars, forests and the ordinary act of seeing. ORIEL moves between science and speculative philosophy, asking what changes when the observer enters the picture.",
   },
   journal: {
     title: "The Field Journal",
     label: "III   /   A Book That Slowly Becomes Yours",
-    formats: "Fillable + printable PDFs",
+    formats: "144 pages · Collector + Print PDFs",
     lead: "You hear a key turn in the lock. Can you tell who’s coming home?",
     body: "Begin with a sound, a half-remembered room or a line you meant to write down. In this 144-page journal you can follow ORIEL’s questions or leave them unanswered. Write in the Collector PDF or print the pages you want to keep on your desk.",
   },
@@ -28,7 +28,7 @@ const editions = {
     label: "I + III   /   Paired editions",
     formats: "Both digital editions",
     lead: "Read a chapter. Leave a trace of what it stirred in you.",
-    body: "The collection pairs Cosmichronica with The Field Journal. Read on your screen or e-reader, then bring the questions home to your own handwriting. Both books appear separately in your library.",
+    body: "The collection pairs Cosmichronica with The Field Journal. Read on your screen, then bring the questions home to your own handwriting. Both books appear separately in your library.",
   },
 };
 type Slug = keyof typeof editions;
@@ -39,7 +39,7 @@ function Cover({ book }: { book: Book }) {
 
 function Preview({ book }: { book: Book }) {
   return <a className="va-text" href={`/vossari/${book}.pdf`} target="_blank" rel="noopener noreferrer"
-    aria-label={`Preview ${editions[book].title} in a new tab`}>Read a sample ↗</a>;
+    aria-label={`Preview ${editions[book].title} in a new tab`}>Read a free sample · {book === "journal" ? 28 : 50} pages ↗</a>;
 }
 
 export default function VossariArchive() {
@@ -95,10 +95,10 @@ export default function VossariArchive() {
         : <p>Both books are in your library.</p>;
     }
     if (needsConfirmation || (returning && !capture.data?.ok)) return null;
-    if (!item.available) return <p>Sales are currently closed. The samples are free to read.</p>;
+    if (!item.available || !item.price) return <p>Sales are currently closed. The samples are free to read.</p>;
     if (!signedIn) return login;
     return <button type="button" className="va-button" disabled={busy}
-      onClick={() => order.mutate({ slug: key })}>
+      onClick={() => order.mutate({ slug: key, displayedPrice: item.price! })}>
       {order.isPending || order.isSuccess ? "Opening PayPal…" : `Buy with PayPal · ${price(key)}`}
     </button>;
   }
@@ -135,7 +135,7 @@ export default function VossariArchive() {
             {checkout(slug)}
             {slug !== "collection" && <Preview book={slug} />}
           </div>
-          <p className="va-note">Digital delivery to your account. No physical book ships.</p>
+          <p className="va-note">One-time purchase. Keep the digital edition in your account and download it again anytime. No subscription or physical delivery.{slug !== "journal" && " The Cosmichronica sample has a different cover from the full PDF."}</p>
           {slug === "cosmichronica" && <Link className="va-text" href="/cosmichronica">Explore the interactive chapter →</Link>}
           {slug === "collection" && books.map(book => <Link className="va-text" key={book} href={`${root}/${book}`}>{editions[book].title} →</Link>)}
         </div>
@@ -156,6 +156,7 @@ export default function VossariArchive() {
             <div className="va-actions">
               <Link className="va-button" href={`${root}/${book}`}>View edition {product(book)?.owned ? "· In library" : price(book)}</Link>
               <Preview book={book} />
+              {book === "cosmichronica" && <Link className="va-text" href="/cosmichronica">Explore the interactive chapter →</Link>}
             </div>
           </article>)}
         </div>

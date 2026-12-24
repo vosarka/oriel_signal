@@ -1,4 +1,4 @@
-import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { GetBucketVersioningCommand, GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { ENV } from "./_core/env";
 import { recordSchema, type LibraryStore } from "./vossari";
@@ -7,15 +7,56 @@ import { recordSchema, type LibraryStore } from "./vossari";
 // The provider must implement conditional PUT and strong read-after-write.
 const Bucket = process.env.VOSSARI_PRIVATE_BUCKET;
 const namespace = "vossari/v1/" + ENV.paypalEnvironment;
-const client = Bucket && Bucket !== ENV.s3Bucket && ENV.s3AccessKeyId && ENV.s3SecretAccessKey
-  ? new S3Client({
-      region: ENV.s3Region, endpoint: ENV.s3Endpoint || undefined,
-      forcePathStyle: Boolean(ENV.s3Endpoint),
-      credentials: { accessKeyId: ENV.s3AccessKeyId, secretAccessKey: ENV.s3SecretAccessKey },
-    }) : null;
+const live = ENV.paypalEnvironment === "live";
+const receiptRegion = process.env.VOSSARI_RECEIPTS_REGION?.trim();
+const receiptKey = process.env.VOSSARI_RECEIPTS_ACCESS_KEY_ID?.trim();
+const receiptSecret = process.env.VOSSARI_RECEIPTS_SECRET_ACCESS_KEY?.trim();
+const dedicated = live || Boolean(receiptRegion || receiptKey || receiptSecret);
+const privateBucket = Bucket && Bucket !== ENV.s3Bucket;
+
+function receiptClient() {
+  if (!privateBucket) return null;
+  if (dedicated) {
+    if (!receiptRegion || !/^[a-z]{2}(?:-[a-z]+)+-\d+$/.test(receiptRegion) || !receiptKey || !receiptSecret ||
+        receiptKey === ENV.s3AccessKeyId) return null;
+    return new S3Client({
+      region: receiptRegion, endpoint: `https://s3.${receiptRegion}.amazonaws.com`,
+      credentials: { accessKeyId: receiptKey, secretAccessKey: receiptSecret },
+    });
+  }
+  // Existing local sandbox fixtures only. Live never inherits shared S3 credentials.
+  if (!ENV.s3AccessKeyId || !ENV.s3SecretAccessKey) return null;
+  return new S3Client({
+    region: ENV.s3Region, endpoint: ENV.s3Endpoint || undefined,
+    forcePathStyle: Boolean(ENV.s3Endpoint),
+    credentials: { accessKeyId: ENV.s3AccessKeyId, secretAccessKey: ENV.s3SecretAccessKey },
+  });
+}
+const client = receiptClient();
 
 const account = (id: number) => ({ Bucket, Key: namespace + "/accounts/" + id + ".json" });
-const edition = (book: string) => ({ Bucket, Key: namespace + "/editions/" + book + ".zip" });
+// Keep account writes on the conditional store. Railway holds only read-only editions.
+const editionBucket = process.env.VOSSARI_RAILWAY_BUCKET;
+const accessKeyId = process.env.VOSSARI_RAILWAY_READ_ONLY_ACCESS_KEY_ID;
+const secretAccessKey = process.env.VOSSARI_RAILWAY_READ_ONLY_SECRET_ACCESS_KEY;
+const endpoint = process.env.VOSSARI_RAILWAY_ENDPOINT;
+const separate = live || Boolean(editionBucket || accessKeyId || secretAccessKey || endpoint);
+const editions = !separate ? client :
+  client && editionBucket && editionBucket !== Bucket && editionBucket !== ENV.s3Bucket &&
+  accessKeyId?.trim() && accessKeyId !== receiptKey && secretAccessKey?.trim() && endpoint && /^https:\/\/[a-z0-9-]+\.storageapi\.dev\/?$/.test(endpoint)
+    ? new S3Client({
+        region: "auto", endpoint, forcePathStyle: false,
+        credentials: { accessKeyId, secretAccessKey },
+      }) : null;
+const edition = (book: string) => ({ Bucket: separate ? editionBucket : Bucket, Key: namespace + "/editions/" + book + ".zip" });
+
+export const storageConfigured = Boolean(client && editions);
+
+async function editionExists(book: string) {
+  if (!editions) return false;
+  const file = await editions.send(new HeadObjectCommand(edition(book)));
+  return !!file.ContentLength && file.ContentType === "application/zip";
+}
 
 export const privateBooks: LibraryStore = {
   async read(id) {
@@ -39,15 +80,19 @@ export const privateBooks: LibraryStore = {
     }));
   },
   async ready(book) {
-    if (!client) return false;
+    if (!client || !editions) return false;
     try {
-      const file = await client.send(new HeadObjectCommand(edition(book)));
-      return !!file.ContentLength && file.ContentType === "application/zip";
+      if (dedicated) {
+        const versioning = await client.send(new GetBucketVersioningCommand({ Bucket }));
+        if (versioning.Status !== "Enabled") return false;
+      }
+      return await editionExists(book);
     } catch { return false; }
   },
   async link(book) {
-    if (!client || !await this.ready(book)) throw new Error("Edition unavailable");
-    return getSignedUrl(client, new GetObjectCommand({
+    // A suspended versioning policy stops new charges, not previous purchases.
+    if (!editions || !await editionExists(book)) throw new Error("Edition unavailable");
+    return getSignedUrl(editions, new GetObjectCommand({
       ...edition(book), ResponseCacheControl: "private, no-store",
       ResponseContentDisposition: 'attachment; filename="' + book + '.zip"',
     }), { expiresIn: 90 });

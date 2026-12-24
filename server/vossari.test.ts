@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { parse } from "dotenv";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GARDEN_ANNUAL_PLAN } from "../shared/supporter-access";
 import { library, type RecordData, type LibraryStore } from "./vossari";
@@ -27,6 +29,12 @@ function fixture() {
 beforeEach(() => {
   vi.resetAllMocks();
   vi.unstubAllEnvs();
+  vi.stubEnv("VOSSARI_LAUNCH_END", "");
+  vi.stubEnv("VOSSARI_PRICE_COLLECTION_EUR", "44.90");
+  vi.stubEnv("VOSSARI_PRICE_JOURNAL_EUR", "1.25");
+  vi.stubEnv("VOSSARI_PRICE_COSMICHRONICA_EUR", "2.50");
+  vi.stubEnv("VOSSARI_PLANS_JOURNAL", "");
+  vi.stubEnv("VOSSARI_PLANS_COSMICHRONICA", "");
   vi.mocked(createBookOrder).mockResolvedValue({ orderId: "ABC", approveUrl: "https://www.paypal.com" });
   vi.mocked(captureBookOrder).mockImplementation(async (_, lock) => {
     await lock?.();
@@ -79,9 +87,8 @@ describe("Vossari library", () => {
     expect(results.filter(x => x.status === "fulfilled")).toHaveLength(1);
   });
   it("gates annual Garden and Keeper benefits on a verified plan and open standing", async () => {
-    vi.stubEnv("VOSSARI_BENEFITS", "true");
-    vi.stubEnv("VOSSARI_KEEPER_ANNUAL_PLAN", "KA");
-    vi.stubEnv("VOSSARI_KEEPER_MONTHLY_PLAN", "KM");
+    vi.stubEnv("VOSSARI_PLANS_JOURNAL", GARDEN_ANNUAL_PLAN + ", KM, KA");
+    vi.stubEnv("VOSSARI_PLANS_COSMICHRONICA", "KA");
     const a = fixture();
     const garden = { ...reader, subscribed: true, paypalSubscriptionId: "S",
       subscriptionStatus: "active", paypalPlanId: GARDEN_ANNUAL_PLAN };
@@ -92,4 +99,67 @@ describe("Vossari library", () => {
     expect(await a.download({ ...garden, subscriptionStatus: "expired" }, "journal")).toBeNull();
     expect(await a.download({ ...garden, paypalPlanId: "unknown" }, "journal")).toBeNull();
   });
+});
+
+it.each(["", "0.00", "-1.00", "01.00", "1e2", "1.999", "1000000.00"])(
+  "closes an unpriced or invalid offer (%s)", async value => {
+    vi.stubEnv("VOSSARI_PRICE_JOURNAL_EUR", value);
+    const a = fixture();
+    expect((await a.catalog(null)).products.find(p => p.slug === "journal"))
+      .toMatchObject({ price: null, available: false });
+    await expect(a.start(reader, "journal")).rejects.toThrow();
+    expect(createBookOrder).not.toHaveBeenCalled();
+  },
+);
+
+it("prevents a changed quote from charging but reconciles an already completed capture", async () => {
+  const a = fixture();
+  await a.start(reader, "cosmichronica");
+  vi.stubEnv("VOSSARI_PRICE_COSMICHRONICA_EUR", "3.00");
+  await expect(a.capture(reader, "ABC")).rejects.toThrow("Checkout closed");
+  vi.stubEnv("VOSSARI_PRICE_COSMICHRONICA_EUR", "2.50");
+  vi.mocked(captureBookOrder).mockImplementationOnce(async (_, reserve) => {
+    await reserve?.();
+    throw new Error("Lost response");
+  });
+  await expect(a.capture(reader, "ABC")).rejects.toThrow("Lost response");
+  vi.stubEnv("VOSSARI_PRICE_COSMICHRONICA_EUR", "3.00");
+  vi.mocked(captureBookOrder).mockResolvedValueOnce({ captureId: "DONE" });
+  await library(a.store, null).capture(reader, "ABC");
+  expect(await a.download(reader, "cosmichronica")).toBeTruthy();
+  expect(await a.download(reader, "journal")).toBeNull();
+});
+
+it("switches the approved prices at midnight in Bucharest without changing purchased access", async () => {
+  const config = parse(readFileSync(new URL("../docs/vossari-prices.env", import.meta.url)));
+  for (const [key, value] of Object.entries(config)) vi.stubEnv(key, value);
+  const a = fixture();
+  const prices = async () => (await a.catalog(null)).products.map(p => p.price);
+  vi.useFakeTimers();
+  try {
+    vi.setSystemTime(new Date("2026-12-31T21:59:59.999Z"));
+    expect(await prices()).toEqual(["34.90", "19.90", "44.90"]);
+    const member = { ...reader, subscribed: true, paypalSubscriptionId: "S",
+      subscriptionStatus: "active", paypalPlanId: GARDEN_ANNUAL_PLAN };
+    expect(await a.download(member, "journal")).toBeNull();
+    await a.start(reader, "collection", "44.90");
+    await a.capture(reader, "ABC");
+    vi.setSystemTime(new Date("2026-12-31T22:00:00Z"));
+    expect(await prices()).toEqual(["49.90", "24.90", "59.90"]);
+    await expect(fixture().start(reader, "collection", "44.90")).rejects.toThrow();
+    expect(createBookOrder).toHaveBeenCalledTimes(1);
+    for (const book of ["journal", "cosmichronica"] as const) {
+      expect(await a.download(reader, book)).toBeTruthy();
+      expect(await a.download(reader, book)).toBeTruthy();
+    }
+  } finally { vi.useRealTimers(); vi.unstubAllEnvs(); }
+});
+
+it("closes offers on invalid cutoffs or missing introductory prices", async () => {
+  const a = fixture();
+  vi.stubEnv("VOSSARI_LAUNCH_END", "invalid");
+  expect((await a.catalog(null)).products.every(p => !p.available)).toBe(true);
+  vi.stubEnv("VOSSARI_LAUNCH_END", "2099-01-01T00:00:00Z");
+  vi.stubEnv("VOSSARI_LAUNCH_JOURNAL_EUR", "");
+  await expect(a.start(reader, "journal")).rejects.toThrow();
 });

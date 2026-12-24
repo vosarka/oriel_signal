@@ -6,13 +6,18 @@ import { ENV } from "./_core/env";
 import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { books, library, product } from "./vossari";
 import { paypalReady } from "./vossari-paypal";
-import { privateBooks } from "./vossari-storage";
+import { privateBooks, storageConfigured } from "./vossari-storage";
 
 function checkoutOrigin() {
-  if (process.env.VOSSARI_CHECKOUT !== ENV.paypalEnvironment || !paypalReady()) return null;
+  if (!paypalReady() || process.env.VOSSARI_CHECKOUT !== ENV.paypalEnvironment) return null;
+  if (ENV.paypalEnvironment === "live") {
+    return storageConfigured && ENV.paypalApiBaseUrl === "https://api-m.paypal.com" &&
+      ENV.appBaseUrl === "https://orielsignal.space" ? ENV.appBaseUrl : null;
+  }
+  if (ENV.paypalEnvironment !== "sandbox") return null;
   try {
     const url = new URL(ENV.appBaseUrl);
-    const local = ENV.paypalEnvironment === "sandbox" && url.protocol === "http:"
+    const local = url.protocol === "http:"
       && ["localhost", "127.0.0.1"].includes(url.hostname);
     if (url.username || url.password || (!local && url.protocol !== "https:")) return null;
     return url.origin;
@@ -34,8 +39,8 @@ export const vossariRouter = router({
     ctx.res.setHeader("Cache-Control", "private, no-store");
     return protect(() => archive.catalog(ctx.user));
   }),
-  order: protectedProcedure.input(z.object({ slug: product }).strict())
-    .mutation(({ ctx, input }) => protect(() => archive.start(ctx.user, input.slug))),
+  order: protectedProcedure.input(z.object({ slug: product, displayedPrice: z.string().max(9) }).strict())
+    .mutation(({ ctx, input }) => protect(() => archive.start(ctx.user, input.slug, input.displayedPrice))),
   capture: protectedProcedure.input(z.object({ orderId: z.string().regex(/^[A-Z0-9]{1,36}$/) }).strict())
     .mutation(({ ctx, input }) => protect(() => archive.capture(ctx.user, input.orderId))),
 });
