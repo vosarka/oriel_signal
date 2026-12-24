@@ -52,6 +52,7 @@ export default function Header() {
   const navLinks = [
     { href: "/", label: "Ψ" },
     { href: "/arcana", label: "ARKIVA" },
+    { href: "/vossari-archive", label: "BOOKS" },
     { href: "/bio-architecture", label: "BIO-ARCHITECTURE" },
     { href: "/conduit", label: "CHANNEL ORIEL" },
     { href: "/transmission-2027", label: "TRANSMISSION 2027" },

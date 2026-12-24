@@ -19,6 +19,7 @@ import { registerSignatureStripeWebhookRoute } from "../signature-letter-webhook
 import { registerTetradicSignaturePayPalWebhookRoute } from "../tetradic-signature-paypal-webhook-route";
 import { getOrCreateTodaysSignal } from "../daily-signal-service";
 import { registerDailySignalFeedRoute } from "../daily-signal-feed";
+import { registerBookDownloads } from "../vossari-router";
 import { registerTransmissionAudioRoute } from "../transmission-audio-route";
 import {
   maybeGenerateOracleDraft,
@@ -143,6 +144,7 @@ async function startServer() {
   registerTetradicSignaturePayPalWebhookRoute(app);
   registerDailySignalFeedRoute(app);
   registerTransmissionAudioRoute(app);
+  registerBookDownloads(app);
 
   // Configure body parser with larger size limit for file uploads
   app.use(express.json({ limit: "50mb" }));

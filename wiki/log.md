@@ -2324,3 +2324,23 @@ Vos asked ORIEL how a transmission can hold details only the Seeker and ORIEL kn
 - The webhook reads the plan: a yearly Garden renews in 12 months, and one cancelled stays open 12 months from its last payment, not 1 (`monthsPaidFor`). A return from PayPal accepts the yearly plan (`gardenSubscriptionPlanIds`).
 - Product image for PayPal: client/public/garden-yearly.png (made with fal, gold on void).
 - Tests: server/garden-annual.test.ts, server/garden-paypal.test.ts.
+
+## [2026-12-21] feature | Vossari Archive digital editions
+- Added a separate book catalogue, public samples, personal downloads and gated PayPal checkout. The immersive Cosmichronica and transmission archive routes remain intact.
+- Private editions and conditional account records use a separate bucket. Checkout and membership benefits are off by default. See docs/vossari-archive.md for staging requirements. No production migration or deployment.
+
+## [2026-12-23] implementation | Vossari Archive launch QA
+- Codex extended the commerce branch with configurable prices and plan access, sandbox-only checkout, private edition packaging and simulated payment recovery tests. The interactive reader and subscription flows are unchanged.
+
+## [2026-12-24] configuration | Vossari prices and account access
+- Added approved launch and ongoing prices, a server-side cutoff and stale-price protection. No membership grants or live checkout enabled.
+
+## [2026-12-24] implementation | Railway sandbox editions
+- Codex provisioned an empty isolated sandbox bucket. Added an optional read-only Railway edition client separate from conditional account writes. 88 Vossari tests and TypeScript passed. Cloud downloads remain unverified.
+
+## [2026-12-24] validation | Railway Sandbox
+- Codex uploaded both private editions and verified byte equality, anonymous and cross-account denial, tampered and expired links, renewal and a single local receipt matching the existing PayPal Sandbox capture. No production changes.
+
+## [2026-12-24] implementation | Vossari production safeguards
+- Codex added opt-in live checkout with a fixed HTTPS origin, dedicated versioned S3 receipts and separate Railway editions. No production changes. Live tests used mocks only.
+- Local RustFS restart, version restoration, conditional writes, build, type check and 140 focused tests passed. Full suite with a dummy loopback DB URL passed 1422 of 1424 tests, matching both known failures on the recorded main baseline. Wiki lint has the same 59 unresolved targets.

@@ -20,7 +20,7 @@ export type TrpcContext = {
  *   4. Return the legacy User object so all existing code works unchanged
  */
 export async function createContext(
-  opts: CreateExpressContextOptions
+  opts: Pick<CreateExpressContextOptions, "req" | "res">
 ): Promise<TrpcContext> {
   let user: User | null = null;
 
